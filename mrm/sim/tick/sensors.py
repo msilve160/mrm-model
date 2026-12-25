@@ -14,6 +14,7 @@ from mrm.plant.datapath import (
 from mrm.plant.sensing import (
     ADC_REF_MONITOR_PD,
     PW_DARK_EA,
+    PR_RESP,
     PW_DARK_I0,
     PW_DARK_T0,
     physics_heater_readback_tick_row,
@@ -45,6 +46,7 @@ from mrm.sim.tick.layout import (
     RF_OMA,
     RF_P_BG,
     RF_P_PD,
+    RF_PD_END,
     RF_PPD_PREV,
     RF_RHO,
     RF_T_ADC,
@@ -103,7 +105,13 @@ def io_sample_world_sensors(
     # 15. [sense_in] form PD power, bus power, PD temperature, and the declared line's OMA and BER
     # compute BER once for the error counter and truth
     for n in range(n_r):
-        ring_float[RF_P_PD, n] = out_r[optics.RING_OUTPUT_ROW_TOTAL_CLOCKWISE_DROP_POWER, n]
+        # the monitor reads its drop photodiode unless the ring junction supplies the current.
+        pd_end = out_r[optics.RING_OUTPUT_ROW_TOTAL_CLOCKWISE_DROP_POWER, n]
+        if P.mo_source != 0:
+            # express the photocurrent as the optical power that would give the same photodiode current.
+            pd_end = S.carriers[b, optics.CARRIER_STATE_ROW_PHOTOCURRENT, n] / P.mo_pr[b, n, PR_RESP]
+        ring_float[RF_PD_END, n] = pd_end
+        ring_float[RF_P_PD, n] = pd_end
         pb = 0.0
         # add the input power of every laser to obtain the ring’s optical background.
         for l in range(n_l):
@@ -148,7 +156,7 @@ def io_sample_world_sensors(
             for n in range(n_r):
                 # add the elapsed fraction of the drop-power change to the previous endpoint.
                 ring_float[RF_P_PD, n] = ring_float[RF_PPD_PREV, n] + fr_ * (
-                    out_r[optics.RING_OUTPUT_ROW_TOTAL_CLOCKWISE_DROP_POWER, n]
+                    ring_float[RF_PD_END, n]
                     - ring_float[RF_PPD_PREV, n]
                 )
             physics_transmit_pattern_for_world(
@@ -179,7 +187,7 @@ def io_sample_world_sensors(
             for n in range(n_r):
                 # add the elapsed fraction of the drop-power change to the previous endpoint.
                 ring_float[RF_P_PD, n] = ring_float[RF_PPD_PREV, n] + fr_ * (
-                    out_r[optics.RING_OUTPUT_ROW_TOTAL_CLOCKWISE_DROP_POWER, n]
+                    ring_float[RF_PD_END, n]
                     - ring_float[RF_PPD_PREV, n]
                 )
         physics_monitor_tick_row(
@@ -289,7 +297,7 @@ def io_sample_world_sensors(
             ring_float[RF_BITS, n] += ring_int[RI_DP_NB, n]
     # save the endpoint drop power as the initial value of the next interpolation.
     for n in range(n_r):
-        ring_float[RF_PPD_PREV, n] = out_r[optics.RING_OUTPUT_ROW_TOTAL_CLOCKWISE_DROP_POWER, n]
+        ring_float[RF_PPD_PREV, n] = ring_float[RF_PD_END, n]
     # a multi-tick thermal step leaves h - 1 idle DAC updates after the first modeled update.
     if h > 1:
         # DAC settle filters over the skipped ticks (quiescent - the targets are constant)

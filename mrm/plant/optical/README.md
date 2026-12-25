@@ -18,6 +18,7 @@ Files are listed in the order the calculation runs: one ring at one laser line, 
 | [bus_power.py](bus_power.py) | Walks power from ring to ring in bus order, then writes bus output, returned reflection and the single-pass error bound. |
 | [spectrum.py](spectrum.py) | Python entry point for the bus: validates and broadcasts inputs, runs the walk and returns a `BusResult` record. |
 | [bounds.py](bounds.py) | Upper bounds on absorbed power and its first and second phase derivatives. |
+| [carriers.py](carriers.py) | Free carriers made by the light: generation, bias sweep-out, index, loss and photocurrent of each ring. Runs only with `fidelity.nonlinear_optics: carriers`. |
 | [heat_setup.py](heat_setup.py) | Packs ring parameters, spectra, workspaces and outputs into the two flat arrays shared with the thermal solve. No math beyond the phase slope from `coupling.py`. |
 | [heat_views.py](heat_views.py) | Returns views into those flat arrays without copying. No math. |
 | [heating.py](heating.py) | Sets the phase for a trial temperature, returns absorbed power and its temperature slope, and commits the accepted result downstream. |
@@ -236,6 +237,20 @@ A &= 1 + r^2, \qquad \cos\varphi^\ast = \frac{\sqrt{A^2 + 32 r^2} - A}{4r}, \qqu
 B_\varphi &= 1.10 \sum_{x,l} w_x P_\mathrm{in}\, \eta_x \frac{2 r C \sin\varphi^\ast}{(A - 2 r \cos\varphi^\ast)^2}
 \end{aligned}
 ```
+
+## carriers.py
+
+Sources, symbols and the size of each effect are in [08_light_induced_carriers.md](../../../docs/research/08_light_induced_carriers.md). $`f`$ is the share of the circumference under the junction and $`N`$ a density of electron-hole pairs in 1/m³.
+
+| function | what it computes |
+| --- | --- |
+| `physics_carrier_sweep_out_rate` | $`1/\tau_\mathrm{sw} = v_d/d`$ with $`v_d = \mu E/(1 + \mu E/v_\mathrm{sat})`$ and $`E = (V + V_\mathrm{bi})/d`$; zero without a collecting field |
+| `physics_excess_carrier_index_and_loss` | $`\Delta n = -w(pN^q + rN^s)`$ and $`\Delta\alpha = w(aN^b + cN^d)`$ with the mode weight $`w`$ |
+| `physics_ring_carrier_response` | $`N_j = G/(1/\tau_\mathrm{rec} + 1/\tau_\mathrm{sw})`$, $`N_p = G\,\tau_\mathrm{rec}`$, and the averages $`f x_j + (1 - f) x_p`$ of index, loss and density |
+| `physics_pair_generation_and_two_photon_loss` | $`G = (\beta M/(2A) + \alpha_\mathrm{pg} S)/(h\nu A)`$ and $`\alpha_\mathrm{TPA} = \beta M/(A S)`$ |
+| `physics_circulating_power_sums` | $`S = \sum P_b`$, $`M = 2S^2 - \sum P_b^2`$ and $`\sum P_b \lambda_b`$ over lines and directions, with $`P_b = U_b/T_\mathrm{rt}`$ |
+| `physics_write_optical_inputs_with_carriers` | phase at the shifted resonance, $`a = e^{-(\alpha_i + \alpha_\mathrm{add})L/2}`$ and $`\eta = (\eta_0\alpha_i + \alpha_\mathrm{add})/(\alpha_i + \alpha_\mathrm{add})`$ |
+| `solver_ring_carriers` | the settled state $`G = F(G)`$ by $`G \leftarrow G + (F(G) - G)/(1 - F')`$ with $`F'`$ from the last two passes; then $`I = q f A L N_j/\tau_\mathrm{sw}`$ and the bias heat $`I V`$ |
 
 ## heating.py
 

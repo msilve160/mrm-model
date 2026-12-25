@@ -186,6 +186,10 @@ def assembly_engine_records(
         bus_order=packing_contiguous_kernel_array(pp.layout.bus_order, np.int64),
         ring_to_line=packing_contiguous_kernel_array(pp.layout.ring_to_line, np.int64),
         fwhm_hz=packing_ring_parameter_matrix(pp.optics.fwhm_hz, B, N),
+        nl_on=int(pp.flags.nonlinear_optics),
+        nl_ring=packing_contiguous_kernel_array(
+            np.zeros((B, N, optics.CARRIER_COLUMN_COUNT)) if pp.carriers is None else pp.carriers.packed
+        ),
         z_opt_self=packing_ring_parameter_matrix(thermal.physics_self_heating_dc_gain_k_per_w(sysm), B, N),
         dt_max_k=float(DEFAULT_SH_DT_MAX_K),
         sh_max_iter=selfheat.DEFAULT_MAX_ITER,
@@ -325,6 +329,7 @@ def assembly_engine_records(
             u64,
         ),
         mo_adc_site=int(mon_hw.adc_ref_site),
+        mo_source=int(pp.monitor.source),
         # temperature sensors
         ts_tp=packing_contiguous_kernel_array(temp_hw.tp),
         ts_period=packing_contiguous_kernel_array(temp_hw.period_ticks, np.int64),
@@ -421,6 +426,7 @@ def assembly_engine_records(
         th_u1=np.zeros((B, sysm.helper_source_count)),
         selfheat_float=packed_f0.copy(),
         junction=np.zeros((B, 3, N, 2)),
+        carriers=np.zeros((B, optics.CARRIER_STATE_ROW_COUNT, N)),
         # monitor channel state and FIFO, released sample block
         mo_sf=np.zeros((B, N, sensing.NSF)),
         mo_si=np.zeros((B, N, sensing.NSI), np.int64),

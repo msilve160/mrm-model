@@ -122,6 +122,9 @@ def _physics_advance_world_block(
     k2d = line_rows[optics.SELF_HEATING_RING_LINE_ROW_DROP_COUPLER_POWER_COUPLING]
     trt = line_rows[optics.SELF_HEATING_RING_LINE_ROW_ROUND_TRIP_GROUP_DELAY]
     dpl = line_rows[optics.SELF_HEATING_RING_LINE_ROW_PHASE_RESONANCE_WAVELENGTH_DERIVATIVE]
+    # view the coupler phase and the backscatter table that the carrier solve needs.
+    psi = line_rows[optics.SELF_HEATING_RING_LINE_ROW_COUPLER_PHASE]
+    _bus_in, _p_cur, _ring_rows, _line_rows, rbk, _cw, _fw = optics.packing_view_self_heating_optical_inputs(packed_f, packed_i)
     # view the packed optical outputs and the per-ring linewidth table.
     out_rl, out_r, out_l = optics.packing_view_self_heating_optical_outputs(packed_f, packed_i)
     o_fwhm = _packing_extension_offset(packed_i, E_FWHM)
@@ -364,6 +367,8 @@ def _physics_advance_world_block(
         jt_cum,
         ring_fill,
         ring_len_m,
+        psi,
+        rbk,
         ph_ws,
         junction,
         u0,

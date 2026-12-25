@@ -214,8 +214,10 @@ PRESET_FIELDS: list[Key] = [
       enum=("off", "binomial", "prbs7", "prbs9", "prbs15", "prbs23", "prbs31"), default="off"),
     assembly_setting("fidelity.data_modulation", "enum", "weight the optical responses of both data levels by mark density",
       enum=("mean",), default="mean"),
-    assembly_setting("fidelity.nonlinear_optics", "enum", "TPA/FCA/Kerr excluded by the model's power bound",
-      enum=("off",), default="off"),
+    assembly_setting("fidelity.nonlinear_optics", "enum", "light-induced carriers in each ring: off keeps the model's power bound; carriers adds "
+      "two-photon absorption, the free carriers with bias sweep-out, and the junction photocurrent with its heat (ring.carriers). "
+      "Kerr stays excluded by the bound",
+      enum=("off", "carriers"), default="off"),
     assembly_setting("fidelity.heater_anchor", "enum", "infer thermal resistance over the full measured free spectral range",
       enum=("fsr_integral",), default="fsr_integral"),
 
@@ -472,7 +474,25 @@ PRESET_FIELDS: list[Key] = [
     assembly_physical_field("ring.junction.capacitance_at_0v_ff", doc="junction capacitance", level="ring", bounds=(0.0, 1000.0)),
     assembly_physical_field("ring.junction.series_resistance_ohm", doc="junction series resistance", level="ring", bounds=(0.0, 1e4)),
 
+    # ring.carriers (read only when fidelity.nonlinear_optics is carriers)
+    assembly_physical_field("ring.carriers.two_photon_absorption_m_per_w", doc="two-photon absorption coefficient of silicon", level="ring",
+      required_if=assembly_condition("fidelity.nonlinear_optics", "carriers"), bounds=(0.0, 1e-9)),
+    assembly_physical_field("ring.carriers.mode_area_um2", doc="effective area that turns circulating power into intensity and pairs per "
+      "length into density", level="ring", required_if=assembly_condition("fidelity.nonlinear_optics", "carriers"), bounds=(1e-3, 10.0)),
+    assembly_physical_field("ring.carriers.index_weight_silicon", doc="dn_eff/dn_Si of the ring mode, for the carrier index and loss",
+      level="ring", required_if=assembly_condition("fidelity.nonlinear_optics", "carriers"), bounds=(0.0, 2.0)),
+    assembly_physical_field("ring.carriers.recombination_lifetime_ns", doc="carrier lifetime without a collecting field", level="ring",
+      required_if=assembly_condition("fidelity.nonlinear_optics", "carriers"), bounds=(1e-4, 1e4)),
+    assembly_physical_field("ring.carriers.sweep_distance_um", doc="distance a carrier drifts in the junction field before collection",
+      level="ring", required_if=assembly_condition("fidelity.nonlinear_optics", "carriers"), bounds=(1e-3, 10.0)),
+    assembly_physical_field("ring.carriers.photogeneration_loss_db_per_cm", doc="part of the existing linear absorption that frees a "
+      "carrier pair (defect and surface states); it adds no loss of its own", level="ring",
+      required_if=assembly_condition("fidelity.nonlinear_optics", "carriers"), bounds=(0.0, 100.0)),
+
     # ring.monitor
+    assembly_setting("ring.monitor.source", "enum", "current read by the monitor: drop_port = the drop photodiode; junction_photocurrent "
+      "= the ring junction's own photocurrent (needs fidelity.nonlinear_optics = carriers), with dark_i0_na then the junction's dark current",
+      enum=("drop_port", "junction_photocurrent"), default="drop_port"),
     assembly_physical_field("ring.monitor.responsivity_a_per_w", doc="drop PD responsivity", level="ring", required=True,
       bounds=(0.0, 2.0)),
     assembly_physical_field("ring.monitor.gain_scale", doc="lumped monitor-gain nuisance factor", bounds=(0.01, 100.0)),

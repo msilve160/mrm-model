@@ -10,6 +10,7 @@ Resolves one ring over a short data window with picosecond steps: bit pattern, d
 | [driver.py](driver.py) | Turns a bit pattern into the junction voltage through a Gaussian source edge, the driver resistance, an optional pad node and the voltage-dependent junction RC. |
 | [propagation.py](propagation.py) | Compiled kernels that solve the steady fields and step the clockwise and counterclockwise fields in time. |
 | [tcmt_time.py](tcmt_time.py) | `RingTCMT`: the rates and voltage tables of one ring at one laser line, port powers, and the small-signal optical response. |
+| [carrier_dynamics.py](carrier_dynamics.py) | `RingCarrierDynamics`: field, light-induced carriers and temperature of one ring in time, its settled states and whether they are stable. |
 | [eye.py](eye.py) | Runs the whole chain (`solver_ring_waveform`) and measures the eye and the electro-optic bandwidth. |
 | [normalized.py](normalized.py) | The same ring in normalized coordinates, used to compute mean energy and OMA for the lookup table. |
 | [lut.py](lut.py) | Builds the correction table on its seven axes, checks it against direct runs, and holds the command line entry point. |
@@ -170,6 +171,31 @@ H(f) &= k\,\delta a(s) + \left[k\,\delta a(-s)\right]^{*}, \qquad s = i 2\pi f
 ```
 
 Here $`\delta a`$ is the component the port observes and $`k`$ is $`(s_\mathrm{in} - i\sqrt{\kappa_e}\,a_{0,\mathrm{cw}})^{*}(-i\sqrt{\kappa_e})`$ for through, $`\kappa_d\, a_{0,\mathrm{cw}}^{*}`$ for drop and $`\kappa_e\, a_{0,\mathrm{ccw}}^{*}`$ for reflection.
+
+## carrier_dynamics.py
+
+One line, one direction, constant bias and one thermal pole. Generation, index and loss are the control plant's ([carriers.py](../plant/optical/README.md)). See [08_light_induced_carriers.md](../../docs/research/08_light_induced_carriers.md).
+
+```math
+\begin{aligned}
+\frac{da}{dt} &= -\left(i\Delta + \tfrac{\kappa}{2}\right) a - i\sqrt{\kappa_e P_\mathrm{in}}, \qquad
+\Delta = \Delta_0 + \frac{2\pi c}{\lambda^2}\left(\Delta\lambda_\mathrm{carriers} + s T\right) \\
+\frac{dN_j}{dt} &= G - N_j\left(\tfrac{1}{\tau_\mathrm{rec}} + \tfrac{1}{\tau_\mathrm{sw}}\right), \qquad
+\frac{dN_p}{dt} = G - \frac{N_p}{\tau_\mathrm{rec}}, \qquad
+\frac{dT}{dt} = \frac{R_\mathrm{th} P_\mathrm{heat} - T}{\tau_\mathrm{th}}
+\end{aligned}
+```
+
+| function | what it computes |
+| --- | --- |
+| `_physics_loaded_ring` | $`\Delta`$, $`\kappa = \kappa_i + v_g(\alpha_\mathrm{TPA} + \alpha_\mathrm{FCA}) + \kappa_e + \kappa_d`$, $`P_\mathrm{heat}`$, $`G`$ and the junction current at given energy, densities and temperature |
+| `physics_ring_state_rates` | the four equations above, in states divided by their scales |
+| `RingCarrierDynamics.physics_cold_decay_rate` | $`\kappa_i + \kappa_e + \kappa_d`$ |
+| `RingCarrierDynamics._physics_settled_ring_at_energy` | the settled carriers, temperature and $`P_\mathrm{in} = U(\kappa^2/4 + \Delta^2)/\kappa_e`$ at stored energy $`U`$ |
+| `RingCarrierDynamics._physics_input_power_gap` | $`P_\mathrm{in}(U)`$ minus the available power, the function brentq drives to zero |
+| `RingCarrierDynamics.solver_operating_points` | every root of that gap over $`0 < U \le 4\kappa_e P_\mathrm{in}/\kappa^2`$, each named stable, saddle or oscillating |
+| `RingCarrierDynamics.physics_disturbance_growth_rates` | eigenvalues of the central-difference Jacobian at a settled state |
+| `RingCarrierDynamics.solver_trajectory` | the motion from a given state with SciPy's LSODA |
 
 ## eye.py
 

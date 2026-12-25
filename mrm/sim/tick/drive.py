@@ -67,7 +67,7 @@ from mrm.units import C0
 # update bias and NRZ voltages, then prepare optical and switching-heat inputs for the same interval.
 # axes - N = rings, L = laser lines, R = one shared row or one per ring, G = bias grid nodes, D = FIFO slots, K = DAC bits.
 # axes - V = scenario slots, I = integer fields, B = Boolean fields, H = byte fields, F = floating-point fields.
-# axes - C = ring phase parameters, A = laser fields, Z = packed float slots, J = packed integer slots.
+# axes - C = ring phase parameters, E = resonance orders, A = laser fields, Z = packed float slots, J = packed integer slots.
 @njit(cache=True, _nrt=False)
 def physics_prepare_ring_drive(
     P: KParams,  # P = P (1) - plant parameters including DAC timing and thermal tuning - type KParams
@@ -122,6 +122,10 @@ def physics_prepare_ring_drive(
     dpl: NDArray[np.float64],  # dpl = dpl (rad/m) - phase sensitivity to a rigid resonance shift - type float64 ndarray, shape (N, L)
     jt_cum: NDArray[np.float64],  # jt_cum = jt_cum (C/m) - charge per active length integrated over reverse bias - type float64 ndarray, shape (G,)
     ring_fill: NDArray[np.float64],  # ring_fill = ring_fill (1) - junction coverage fraction - type float64 ndarray, shape (R,)
+    psi: NDArray[np.float64],  # psi = psi (rad) - coupler phase - type float64 ndarray, shape (N, L)
+    rbk: NDArray[np.complex128],  # rbk = r_b (1) - complex round-trip backscatter by ring and resonance order - type complex128 ndarray, shape (N, E)
+    ring_input_w: NDArray[np.float64],  # ring_input_w = P_in (W) - line power recorded at each ring input at the end of the last interval - type float64 ndarray, shape (N, L)
+    carriers: NDArray[np.float64],  # carriers = X_c (mixed units) - light-induced carrier state of this world - type float64 ndarray, shape (8, N)
     ring_len_m: NDArray[np.float64],  # ring_len_m = ring_len_m (m) - ring circumference - type float64 ndarray, shape (R,)
 ) -> None:  # return = None (1) - writes the settled drive, optical coefficients and heat inputs in place - type None
     # 7. [bias] bias DAC path, as mrm.plant.electrical.physics_bias_tick_row - the command is the scenario's
@@ -275,6 +279,31 @@ def physics_prepare_ring_drive(
                 packed_f[o_fwhm + n * n_l + l] = (
                     line_float[LF_LAM, l] * line_float[LF_LAM, l] * fwhm_b[n] / C0
                 )
+    # 9. [optics_in] add the shift and loss of the carriers that the circulating light creates
+    if P.nl_on != 0:
+        optics.solver_ring_carriers(
+            P.nl_ring[b],
+            ring_phase,
+            line_float[LF_LAM],
+            line_float[LF_PCHIP],
+            ring_input_w,
+            ring_float[RF_RHO],
+            ring_float[RF_V_LO],
+            ring_float[RF_V_HI],
+            junction[_JUNCTION_SHIFT],
+            phi0r,
+            phi1r,
+            a0,
+            a1,
+            e0,
+            e1,
+            psi,
+            k2t,
+            k2d,
+            trt,
+            rbk,
+            carriers,
+        )
     # supply the optical bus with the incident power of each laser line.
     for l in range(n_l):
         p_in[l] = line_float[LF_PCHIP, l]
@@ -330,3 +359,9 @@ def physics_prepare_ring_drive(
         ring_float[RF_PJ],
         ring_float[RF_PD],
     )
+    # collected photocarriers cross the reverse bias, and the supply energy they release heats the junction.
+    if P.nl_on != 0:
+        # add I V to the switching heat because both leave through the same junction heat source.
+        for n in range(n_r):
+            # current times voltage is power in watts.
+            ring_float[RF_PJ, n] += carriers[optics.CARRIER_STATE_ROW_ELECTRICAL_HEAT, n]

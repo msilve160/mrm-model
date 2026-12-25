@@ -55,6 +55,18 @@ from mrm.plant.optical.fields import (
     solver_exact_ring_fields_and_phase_derivatives,
 )
 
+# Solve the free carriers that circulating light creates and fold them into the optical inputs.
+from mrm.plant.optical.carriers import (
+    CARRIER_COLUMN_COUNT,
+    CARRIER_STATE_ROW_COUNT,
+    CARRIER_STATE_ROW_ELECTRICAL_HEAT,
+    CARRIER_STATE_ROW_MEAN_DENSITY,
+    CARRIER_STATE_ROW_PHOTOCURRENT,
+    CARRIER_STATE_ROW_RESONANCE_SHIFT,
+    physics_carrier_sweep_out_rate,
+    solver_ring_carriers,
+)
+
 # Solve one ring across its laser lines using reusable output buffers.
 from mrm.plant.optical.wavelengths import (
     _validation_ring_workspace_buffers as _validation_ring_workspace_buffers,
@@ -315,6 +327,14 @@ from mrm.plant.optical.layout import (
 )
 
 __all__ = [
+    "CARRIER_COLUMN_COUNT",
+    "CARRIER_STATE_ROW_COUNT",
+    "CARRIER_STATE_ROW_ELECTRICAL_HEAT",
+    "CARRIER_STATE_ROW_MEAN_DENSITY",
+    "CARRIER_STATE_ROW_PHOTOCURRENT",
+    "CARRIER_STATE_ROW_RESONANCE_SHIFT",
+    "physics_carrier_sweep_out_rate",
+    "solver_ring_carriers",
     'AIRY_CACHE_FIELD_COUNT',
     'BinaryDataLevels',
     'BusOutputBuffers',

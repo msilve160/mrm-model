@@ -158,9 +158,7 @@ def packing_reference_truth(
     # Convert the assigned line’s full frequency linewidth to half a linewidth in metres.
     hw = 0.5 * declared_wavelength_m**2 * fwhm_hz / C0
     monitor_hw = engine.plant.monitor_hw
-    i_sig, i_d = monitor_hw.physics_signal_and_dark_currents(
-        out_r[:, optics.RING_OUTPUT_ROW_TOTAL_CLOCKWISE_DROP_POWER], p_bus, t_pd
-    )
+    i_sig, i_d = monitor_hw.physics_signal_and_dark_currents(engine.monitor_input_w, p_bus, t_pd)
     # The receiver sees the optical modulation after the modeled link loss.
     datapath_hw = engine.plant.datapath_hw
     from scipy.special import erfc
@@ -194,6 +192,9 @@ def packing_reference_truth(
         "t_base_k": np.repeat(t_base_end[:, None], N, axis=1),
         "ber": ber,
         "declared_line": decl.copy(),
+        "i_junction_a": engine.carriers[:, optics.CARRIER_STATE_ROW_PHOTOCURRENT].copy(),
+        "carrier_density_per_m3": engine.carriers[:, optics.CARRIER_STATE_ROW_MEAN_DENSITY].copy(),
+        "carrier_shift_m": engine.carriers[:, optics.CARRIER_STATE_ROW_RESONANCE_SHIFT].copy(),
         "p_out_w": out_l[:, optics.LASER_LINE_OUTPUT_ROW_BUS_OUTPUT_POWER].copy(),
         "p_chip_w": p_chip.copy(),
     }

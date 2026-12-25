@@ -12,6 +12,7 @@ from numpy.typing import ArrayLike
 
 from mrm.sim import kernel
 from mrm.sim.lock_conditions import (
+    physics_add_lock_carriers,
     _OPTICS_OUT_KEYS,
     _helper_broadcast_data_state,
     _physics_heater_drive,
@@ -169,6 +170,9 @@ def solver_locked_steady_state(
     p_chip_w = (np.asarray(plant_params.laser.power_w, float) * np.asarray(plant_params.laser.input_transmission,
         float).reshape(-1, 1)
                 if p_in_w is None else np.broadcast_to(np.asarray(p_in_w, float), (B, L)).copy())
+    # carriers follow the lock point found in each pass, so give them a few more passes to settle.
+    if plant_params.carriers is not None:
+        iterations = max(int(iterations), 10)
     bus_t2 = phase.physics_bus_segment_power_transmission(plant_params)              # (B, N) bus segment before each ring
     swing_pp_v = np.nan_to_num(np.asarray(plant_params.datapath.swing_pp_v, float)) * np.ones((B, N))
     level_convention = np.asarray(plant_params.datapath.level_convention).reshape(-1)
@@ -282,6 +286,9 @@ def solver_locked_steady_state(
                     reloma = np.zeros(N)                     # oracle relOMA over the stable points (linear)
                     reloma_unrestricted = np.zeros(N)                 # ... over every point
                     p_abs_w = np.zeros(N)
+                    # light-induced carriers start from zero and use the ring input powers of the previous pass.
+                    ring_input_w = np.zeros((N, L))
+                    carrier_state = np.zeros((optics.CARRIER_STATE_ROW_COUNT, N))
                     phi_opt = np.zeros(N)                    # mean phase of each ring's optimum (this iteration)
                     phi_lock = np.zeros(N)                   # ... of the last iteration (the target of det_m)
                     # repeat the scan and heat balance `iterations` times because loss and coupling depend on temperature.
@@ -296,6 +303,10 @@ def solver_locked_steady_state(
                                               optics_outputs["a0"], optics_outputs["a1"], optics_outputs["e0"],
                                                   optics_outputs["e1"], optics_outputs["k2t"], optics_outputs["k2d"],
                                               optics_outputs["trt"], shift, c_junction, r_series, junction_flags)
+                        # the survey weights both data levels equally, so the carriers do too.
+                        carrier_heat_w = physics_add_lock_carriers(
+                            plant_params, b, rp, line_wavelengths_m[b], ring_input_w, np.full(N, 0.5), v_lo, v_hi,
+                            optics_outputs, shift, carrier_state)
                         # d phi / d lambda_res at the shifted coordinate x = lambda_line - shift (mrm.sim.kernel physics_shifted_phase_sensitivity) - 2 pi c t_rt / x^2, rad/m
                         dphi_dlam = 2.0 * math.pi * C0 * optics_outputs["trt"] / (line_wavelengths_m[b][None,
                             :] - shift[:, 0:1]) ** 2
@@ -306,6 +317,7 @@ def solver_locked_steady_state(
                             n = int(bus_order[q])
                             l = int(ring_to_line[n])
                             p_bus_w *= bus_t2[b, n]                  # the bus segment before this ring
+                            ring_input_w[n] = p_bus_w
                             fwhm_m = line_wavelengths_m[b, l] ** 2 * fwhm_hz[b, n] / C0
                             dphi = optics_outputs["phi1"][n, l] - optics_outputs["phi0"][n,
                                 l]     # phase step between the two levels
@@ -392,6 +404,8 @@ def solver_locked_steady_state(
                             np.nan_to_num(np.asarray(plant_params.datapath.driver_static_power_w[b])),
                             np.nan_to_num(np.asarray(plant_params.datapath.driver_energy_per_transition_j[b])),
                             0, p_junction_w, p_driver_w)
+                        # add the photocurrent heat, which leaves through the same junction source.
+                        p_junction_w += carrier_heat_w
                         # place each ring's junction and driver heat on its thermal source.
                         for n in range(N):
                             # a junction source index of -1 means the ring has no junction heat source.

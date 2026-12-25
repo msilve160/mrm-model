@@ -127,6 +127,7 @@ After the last iteration:
 | function | what it computes |
 | --- | --- |
 | `_solver_data_state_heat_balance` | the same heat balance held at the traffic-on target phase, for another data state: $`P_\mathrm{abs} = P_\mathrm{bus} ((1 - \rho) \eta_0 A_0 + \rho \, \eta_1 A_1)`$ and through power $`(1 - \rho) T_0 + \rho T_1`$ with ones density $`\rho`$, scaled swing, that state's junction and driver heat, then the heater solve above |
+| `physics_add_lock_carriers` | light-induced carrier shift and loss at the ring input powers of the previous survey pass ([carriers.py](../plant/optical/README.md)), and their bias heat $`I V`$ in W; no change when the device leaves carriers out |
 | `_physics_heater_drive` | static heater power, voltage and current of one code at a given heater temperature, from the plant DAC transfer and driver law with zero extra self-heating gain |
 | `_physics_heater_power_at_code` | the power element of `_physics_heater_drive`, $`P_H(\mathrm{code}, T_H)`$ (W); this is the map the bisection below evaluates |
 | `_solver_heater_code_for_power` | bisection on the monotone code-to-power map for the smallest code with $`P(\mathrm{code}) \ge P_\mathrm{target}`$; NaN when the top code cannot reach it |

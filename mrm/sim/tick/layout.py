@@ -118,6 +118,7 @@ RF_EN = RF["en"]
 RF_BOFF = RF["boff"]
 RF_BIAS_V = RF["bias_v"]
 RF_GLITCH = RF["glitch"]
+RF_PD_END = RF["pd_end"]
 RF_P_PD = RF["p_pd"]
 RF_P_BG = RF["p_bg"]
 RF_T_PD = RF["t_pd"]
@@ -286,6 +287,9 @@ TR_MON_CODE = TR["monitor_code"]
 TR_ORACLE = TR["oracle_reloma"]
 TR_BER = TR["ber"]
 TR_DECL = TR["declared_line"]
+TR_I_JUNCTION = TR["i_junction_a"]
+TR_CARRIER_DENSITY = TR["carrier_density_per_m3"]
+TR_CARRIER_SHIFT = TR["carrier_shift_m"]
 
 # scenario signal ids (mrm.scenarios.generators SIG_*) and columns of the signal table P.sc_sig_i.
 _SIG_T_BASE = generators.SIG_T_BASE_K                       # package base temperature (K)

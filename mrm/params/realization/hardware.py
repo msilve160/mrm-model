@@ -185,7 +185,9 @@ def _assembly_monitor(
         ref_tap_responsivity_a_per_w=inputs.packing_field("ring.monitor.reference_tap.responsivity_a_per_w", B1, np.nan,
                                                       "nan (the drop PD's)"),
         ref_tap_dark_i0_a=inputs.packing_field("ring.monitor.reference_tap.dark_i0_na", B1, np.nan, "nan (the drop PD's)"),
-        adc_ref_site=str(cfg.helper_device_value("ring.monitor.adc_ref_site") or "package_base"))
+        adc_ref_site=str(cfg.helper_device_value("ring.monitor.adc_ref_site") or "package_base"),
+        # The junction photocurrent takes the place of the drop photodiode in the same acquisition chain.
+        source=int(cfg.helper_device_value("ring.monitor.source", "drop_port") == "junction_photocurrent"))
 
 
 # return a NaN placeholder only when the input that requires it is also absent.

@@ -58,6 +58,9 @@ from mrm.sim.tick.layout import (
     TR_OMA,
     TR_ORACLE,
     TR_ORDER,
+    TR_CARRIER_DENSITY,
+    TR_CARRIER_SHIFT,
+    TR_I_JUNCTION,
     TR_P_ABS,
     TR_P_DROP,
     TR_P_HEATER,
@@ -108,6 +111,8 @@ def _physics_evaluate_world_truth(
     assign_mode: int,  # assign_mode = assign_mode (1) - assignment policy, zero for fixed lines and one for a common cyclic shift - type int
     with_db: bool,  # with_db = with_db (1) - whether to evaluate extinction and insertion loss in decibels - type bool
     dark_known: bool,  # dark_known = dark_known (1) - whether the monitor has evaluated dark current at this endpoint - type bool
+    carriers: NDArray[np.float64],  # carriers = X_c (mixed units) - light-induced carrier state of this world - type float64 ndarray, shape (8, N)
+    mo_source: int,  # mo_source = source (1) - monitor current source, zero for the drop photodiode and one for the ring junction - type int
     ws: NDArray[np.float64],  # ws = ws (mixed units) - cold laser wavelengths, Newton iterates and active flags - type float64 ndarray, shape (3, N)
 ) -> None:  # return = None (1) - writes ring and line truth, resonance orders, offsets and wrong-line flags - type None
     ring_rows, line_rows = _packing_optical_input_views(packed_f, packed_i)
@@ -236,12 +241,21 @@ def _physics_evaluate_world_truth(
         # express the signed detuning in resonance half-widths.
         truth[TR_DET_HW, n] = det_decl / hw
         truth[TR_P_DROP, n] = out_r[optics.RING_OUTPUT_ROW_TOTAL_CLOCKWISE_DROP_POWER, n]
+        # report the light-induced carriers behind this interval's optical inputs.
+        truth[TR_I_JUNCTION, n] = carriers[optics.CARRIER_STATE_ROW_PHOTOCURRENT, n]
+        truth[TR_CARRIER_DENSITY, n] = carriers[optics.CARRIER_STATE_ROW_MEAN_DENSITY, n]
+        truth[TR_CARRIER_SHIFT, n] = carriers[optics.CARRIER_STATE_ROW_RESONANCE_SHIFT, n]
+        monitor_input_w = out_r[optics.RING_OUTPUT_ROW_TOTAL_CLOCKWISE_DROP_POWER, n]
+        # a junction monitor reads its own current, written here as the equivalent photodiode power.
+        if mo_source != 0:
+            # divide by the responsivity that the photocurrent equation multiplies back in.
+            monitor_input_w = carriers[optics.CARRIER_STATE_ROW_PHOTOCURRENT, n] / mo_pr[n, PR_RESP]
         # photocurrent is effective responsivity times the sum of drop power and leaked background power.
         i_sig = (
             pw[PW_GAIN_SCALE]
             * mo_pr[n, PR_RESP]
             * (
-                out_r[optics.RING_OUTPUT_ROW_TOTAL_CLOCKWISE_DROP_POWER, n]
+                monitor_input_w
                 + mo_pr[n, PR_BG] * ring_float[RF_P_BG, n]
             )
         )
@@ -344,4 +358,4 @@ def physics_record_world_truth(
     _physics_evaluate_world_truth(P.n_rings, P.n_lines, S.ring_float[b], S.ring_int[b], S.ring_bool[b], S.truth[b], S.line_float[b],
              S.truth_line[b], S.world_float[b, WF_T_BASE1], S.selfheat_float[b], P.selfheat_int[b], P.mo_pw[b],
              P.mo_pr[b], P.ph_ring[b], S.junction[b], P.fwhm_hz[b], P.wrong_window, P.assign_mode, True, False,
-             np.empty((3, P.n_rings)))
+             S.carriers[b], P.mo_source, np.empty((3, P.n_rings)))

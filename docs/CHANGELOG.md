@@ -3,6 +3,7 @@
 Contract changes (ARCHITECTURE v2 and the normative sections of docs/research/07_design_critique.md) and the
 decisions that deviate from them. Newest first. Each entry names the reason and where the details are.
 
+- 2026-12-25 - add light-induced carriers as an option, `fidelity.nonlinear_optics: carriers`. each ring then solves two-photon absorption, free carriers with bias sweep-out, and the junction photocurrent with its heat. `ring.monitor.source: junction_photocurrent` lets the monitor read that current. `mrm.waveform.carrier_dynamics` finds self-oscillation in time. new keys: `ring.carriers.*`, `ring.monitor.source`. new Truth fields: `i_junction_a`, `carrier_density_per_m3`, `carrier_shift_m`. the default stays off and its recorded signals are bit-identical. see docs/research/08_light_induced_carriers.md.
 - 2026-11-29 - require a converged optical heating solution in both simulation engines. ordinary steps exit at the existing tolerance. difficult steps can take more iterations.
 - golden: tests/golden/g26__static.npz updated (data sha256 d00e4c55321f): converge each ring before advancing thermal state, including during warm start
 - golden: tests/golden/g26__nearby_heater_cycle.npz updated (data sha256 f936dbe6a527): converge each ring before advancing thermal state, including during warm start

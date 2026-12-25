@@ -20,7 +20,7 @@ Search for the quantity or setting you want to change. Physical fields carry the
 | `fidelity.shot_noise` | enum |  |  | setting; enum: on; default on | photodiode shot noise from the collected current |
 | `fidelity.pattern_noise` | enum |  |  | setting; enum: off, binomial, prbs7, prbs9, prbs15, prbs23, prbs31; default off | transmitted traffic pattern during one plant tick |
 | `fidelity.data_modulation` | enum |  |  | setting; enum: mean; default mean | weight the optical responses of both data levels by mark density |
-| `fidelity.nonlinear_optics` | enum |  |  | setting; enum: off; default off | TPA/FCA/Kerr excluded by the model's power bound |
+| `fidelity.nonlinear_optics` | enum |  |  | setting; enum: off, carriers; default off | light-induced carriers in each ring: off keeps the model's power bound; carriers adds two-photon absorption, the free carriers with bias sweep-out, and the junction photocurrent with its heat (ring.carriers). Kerr stays excluded by the bound |
 | `fidelity.heater_anchor` | enum |  |  | setting; enum: fsr_integral; default fsr_integral | infer thermal resistance over the full measured free spectral range |
 | `sim.dt_plant_s` | float |  | s | setting; required | plant tick; every hardware period and latency is a whole number of ticks |
 | `sim.substep_policy` | enum |  |  | setting; enum: fixed; default fixed | update heat, optical fields and measurements on every plant tick |
@@ -152,6 +152,13 @@ Search for the quantity or setting you want to change. Physical fields carry the
 | `ring.junction.loss_ratio_q` | float | die |  |  | q = lambda*d_alpha/(4 pi d_n) of the plasma effect |
 | `ring.junction.capacitance_at_0v_ff` | float | ring | ff |  | junction capacitance |
 | `ring.junction.series_resistance_ohm` | float | ring | ohm |  | junction series resistance |
+| `ring.carriers.two_photon_absorption_m_per_w` | float | ring | m_per_w | required if fidelity.nonlinear_optics=carriers | two-photon absorption coefficient of silicon |
+| `ring.carriers.mode_area_um2` | float | ring | um2 | required if fidelity.nonlinear_optics=carriers | effective area that turns circulating power into intensity and pairs per length into density |
+| `ring.carriers.index_weight_silicon` | float | ring |  | required if fidelity.nonlinear_optics=carriers | dn_eff/dn_Si of the ring mode, for the carrier index and loss |
+| `ring.carriers.recombination_lifetime_ns` | float | ring | ns | required if fidelity.nonlinear_optics=carriers | carrier lifetime without a collecting field |
+| `ring.carriers.sweep_distance_um` | float | ring | um | required if fidelity.nonlinear_optics=carriers | distance a carrier drifts in the junction field before collection |
+| `ring.carriers.photogeneration_loss_db_per_cm` | float | ring | db_per_cm | required if fidelity.nonlinear_optics=carriers | part of the existing linear absorption that frees a carrier pair (defect and surface states); it adds no loss of its own |
+| `ring.monitor.source` | enum |  |  | setting; enum: drop_port, junction_photocurrent; default drop_port | current read by the monitor: drop_port = the drop photodiode; junction_photocurrent = the ring junction's own photocurrent (needs fidelity.nonlinear_optics = carriers), with dark_i0_na then the junction's dark current |
 | `ring.monitor.responsivity_a_per_w` | float | ring | a_per_w | required | drop PD responsivity |
 | `ring.monitor.gain_scale` | float | die |  |  | lumped monitor-gain nuisance factor |
 | `ring.monitor.dark_i0_na` | float | die | na |  | dark current at dark_t0_c |

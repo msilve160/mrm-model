@@ -69,6 +69,12 @@ KPARAM_GROUPS = (
           "pp.layout.ring_to_line"),
         assembly_kernel_parameter("fwhm_hz", "Loaded linewidth of each ring.", "Hz", "(B, N)", "pp.optics.fwhm_hz",
           sym=r"\Delta f_{\mathrm{FWHM}}"),
+        assembly_kernel_parameter("nl_on", "1: solve the light-induced carriers of each ring (fidelity.nonlinear_optics carriers).", "flag", "()",
+          "pp.flags.nonlinear_optics"),
+        assembly_kernel_parameter("nl_ring", "Carrier constants of each ring (CARRIER_COLUMN_* of mrm.plant.optical.carriers: two-photon "
+          "coefficient, mode area, index weight, recombination rate, sweep distance, mobility, saturation velocity, pair-creating loss, "
+          "built-in voltage, junction fill, plasma-dispersion fit).", "SI", "(B, N, 18)", "pp.carriers.packed",
+          note="Zeros when nl_on is 0."),
         assembly_kernel_parameter("z_opt_self", "DC self-heating impedance: ring temperature rise per absorbed watt.", "K/W", "(B, N)",
           "pp.thermal.system", note="thermal.physics_self_heating_dc_gain_k_per_w(ThermalSystem).", sym=r"R_{\mathrm{th,opt}}"),
         assembly_kernel_parameter("dt_max_k", "|T - T_ref| that the self-heating bounds cover.", "K", "()", "plant.DEFAULT_SH_DT_MAX_K"),
@@ -250,6 +256,8 @@ KPARAM_GROUPS = (
         assembly_kernel_parameter("mo_key_shot", "Counter-RNG key of the shot noise (noise seed).", "key", "(B,)", "seed.shot_noise"),
         assembly_kernel_parameter("mo_key_dnl", "Counter-RNG key of the DNL thresholds (device seed).", "key", "(B,)", "seed.device"),
         assembly_kernel_parameter("mo_adc_site", "ADC reference site: package base or monitor PD.", "index", "()", "pp.monitor.adc_ref_site"),
+        assembly_kernel_parameter("mo_source", "Current the monitor reads: 0 drop photodiode, 1 ring junction photocurrent.", "index", "()",
+          "pp.monitor.source"),
     )),
     ParamGroup("temp", "Temperature sensors", (
         assembly_kernel_parameter("ts_tp", "Temperature-sensor values (TP_*: noise, resolution, offset, gain error, self-heating, code zero, "

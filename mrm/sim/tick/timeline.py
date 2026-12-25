@@ -8,6 +8,7 @@ from numba import njit
 from numpy.typing import NDArray
 
 from mrm.scenarios import generators
+from mrm.plant import optics
 from mrm.sim.tick.delivery import (
     _helper_active_ring,
     _helper_schedule_next_edge_a,
@@ -119,7 +120,7 @@ from mrm.sim.tick.step_length import (
 # bracketed keys and step numbers match state_spec.SECTIONS and docs/VARIABLES.md section 4.
 # mrm/core/timing.py defines the timing rules.
 # each DAC path moves its command input into its register at that path's latch, after the controller pipeline has delivered the command.
-# axes - N = rings, L = laser lines, V = scenario outputs, Q = thermal sources, X = lag states, O = thermal observers, S = temperature sensors, D = FIFO depths, A = act_i64 size, G = junction table bias grid points.
+# axes - N = rings, L = laser lines, E = resonance orders, V = scenario outputs, Q = thermal sources, X = lag states, O = thermal observers, S = temperature sensors, D = FIFO depths, A = act_i64 size, G = junction table bias grid points.
 # axes - NRF = ring_float rows, NRI = ring_int rows, NR8 = ring_int8 rows, NRB = ring_bool rows, NLF = line_float rows, NWI = world_int rows, NWF = world_float rows, N_TR = truth rows, NRP = ring phase columns, NPW = monitor world values.
 # axes - n_pow = substep powers of two, n_f = packed optical floats, n_i = packed optical integers, n_comp = scenario components, n_tab = scenario table slots, n_cache = scenario cache slots, n_obs = observation size, bits = DAC bits.
 @njit(cache=True, _nrt=False)
@@ -199,6 +200,8 @@ def _physics_advance_world_steps(
     jt_cum: NDArray[np.float64],  # jt_cum = jt_cum (C/m) - charge per active length integrated over reverse bias - type float64 ndarray, shape (G,)
     ring_fill: NDArray[np.float64],  # ring_fill = ring_fill (1) - junction coverage fraction - type float64 ndarray, shape (N,)
     ring_len_m: NDArray[np.float64],  # ring_len_m = ring_len_m (m) - ring circumference - type float64 ndarray, shape (N,)
+    psi: NDArray[np.float64],  # psi = psi (rad) - coupler phase - type float64 ndarray, shape (N, L)
+    rbk: NDArray[np.complex128],  # rbk = r_b (1) - complex round-trip backscatter by ring and resonance order - type complex128 ndarray, shape (N, E)
     ph_ws: NDArray[np.float64],  # ph_ws = ph_ws (mixed units) - temporary rows used to evaluate ring phase - type float64 ndarray, shape (6, N)
     junction: NDArray[np.float64],  # junction = junction (mixed units) - resonance shifts, capacitances and resistances for both voltage levels - type float64 ndarray, shape (3, N, 2)
     u0: NDArray[np.float64],  # u0 = u0 (W) - power of every thermal source at the start of the step - type float64 ndarray, shape (Q,)
@@ -410,7 +413,8 @@ def _physics_advance_world_steps(
             fact, bi_fifo, bi_lat, ring_float, bi_bit_err, bi_bow, bi_noise, bi_key, bi_slew, bi_settle,
             b, ring_phase, line_float, jt_dn, jt_al, jt_c, jt_rs, phi0r, phi1r, a0, a1, e0, e1, trt,
             junction, ph_ws, packed_f, packed_i, k2t, k2d, n_l, o_fwhm, fwhm_b, p_in, p1, tref, s0v,
-            betav, dpl, jt_cum, ring_fill, ring_len_m,
+            betav, dpl, jt_cum, ring_fill, psi, rbk,
+            out_rl[optics.RING_LINE_OUTPUT_ROW_INPUT_POWER], S.carriers[b], ring_len_m,
         )
         # 11. [thermal_in] thermal inputs - held over the step (junction, driver, the previous heater power, the previous absorbed power) or with a first-order hold (the aggressor sites)
         for s in range(u0.shape[0]):

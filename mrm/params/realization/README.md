@@ -24,6 +24,7 @@ Arrays have a leading world axis: `(B, N)` for B worlds and N rings, `(B, L)` fo
 | [thermal_device.py](thermal_device.py) | Packs `ThermalParams` and the inputs of the thermal assembly. |
 | [heat.py](heat.py) | Builds the interim thermal response for the bank and bounds the one-tick lag of cross-ring optical heating. |
 | [hardware.py](hardware.py) | Packs the junction, the heater driver and DAC, and the drop-port monitor. |
+| [carriers.py](carriers.py) | Packs the light-induced carrier constants of each ring, or nothing when the device leaves them out. |
 | [device_timing.py](device_timing.py) | Periods, windows and latencies in whole plant ticks, with the timing compatibility rules. |
 | [thermometers.py](thermometers.py) | Temperature sensor sites, sample timing, and per-device offset and gain errors. |
 | [data_inputs.py](data_inputs.py) | Packs the bias DAC and the high-speed data path (driver, receiver, bit statistics). |
@@ -178,6 +179,12 @@ That slope in W/K goes to `physics_cross_optical_lag_gain` in `mrm.plant.thermal
 | `_assembly_junction` | amplitude of the depletion law $`\Delta\lambda(V) = A\left((V + V_\mathrm{bi})^m - V_\mathrm{bi}^m\right)`$, chosen so the slope at zero bias equals the configured efficiency $`e_0`$ in m/V: $`A = \dfrac{e_0}{m\, V_\mathrm{bi}^{\,m - 1}}`$ |
 | `_assembly_heater` | per-device DAC errors: one standard normal per bit and an INL bow $`2u - 1`$ uniform on $`[-1, 1]`$; both zero with variation off. The code range must satisfy 0 <= `code_min` < `code_max` <= $`2^\mathrm{bits} - 1`$. |
 | `_assembly_monitor` | packs the monitor; ADC INL and DNL are set to zero with variation off, and the dark-current activation energy defaults to the value from `mrm.materials` |
+
+## carriers.py
+
+| function | what it computes |
+| --- | --- |
+| `_assembly_carriers` | $`1/\tau_\mathrm{rec}`$, the hole mobility at 10¹⁸ cm⁻³ and 300 K, the plasma-dispersion fit, and the junction's $`V_\mathrm{bi}`$ and covered fraction in one row per ring. It refuses a junction monitor without carriers, a non-positive area, lifetime or distance, and pair-creating absorption above the heat-producing loss. |
 
 ## device_timing.py
 

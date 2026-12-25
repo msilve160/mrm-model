@@ -231,6 +231,7 @@ def test_kparam_sources_exist_and_cover_plant_build():
     groups = {}
     for f in dataclasses.fields(realize_module.PlantParams):
         t = f.type if isinstance(f.type, str) else f.type.__name__
+        t = t.removesuffix(" | None")        # an optional group has the fields of its record
         cls = getattr(realize_module, t, None)
         groups[f.name] = {g.name for g in dataclasses.fields(cls)} if dataclasses.is_dataclass(cls) else None
     with warnings.catch_warnings():

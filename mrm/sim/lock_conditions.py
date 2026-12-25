@@ -58,6 +58,39 @@ def _helper_broadcast_data_state(
     return out
 
 
+# add the light-induced carriers to a bank's optical inputs at its latest lock estimate.
+# `ring_input_w` holds the line power that reached each ring in the last pass of the survey.
+# the first pass has no such power, so it starts without carriers and later passes converge on them.
+# a device without light-induced carriers returns zero heat and leaves its inputs unchanged.
+# axes - N = rings, L = laser lines, S = carrier state rows.
+def physics_add_lock_carriers(
+    pp: PlantParams,  # pp = parameters (mixed units) - realized optics, junction and carrier parameters - type PlantParams
+    b: int,  # b = b (1) - world index - type int scalar
+    rp: NDArray[np.float64],  # rp = R_ring (mixed units) - packed RP_* parameters, one row per ring - type float64 ndarray, shape (N, RING_PARAMETER_COLUMN_COUNT)
+    lam_line_m: NDArray[np.float64],  # lam_line_m = lambda_L (m) - vacuum laser line wavelengths - type float64 ndarray, shape (L,)
+    ring_input_w: NDArray[np.float64],  # ring_input_w = P_in (W) - line power at each ring input - type float64 ndarray, shape (N, L)
+    ones_density: NDArray[np.float64],  # ones_density = p_1 (1) - probability of data level one - type float64 ndarray, shape (N,)
+    v_lo: NDArray[np.float64],  # v_lo = V_0 (V) - reverse bias at data level zero - type float64 ndarray, shape (N,)
+    v_hi: NDArray[np.float64],  # v_hi = V_1 (V) - reverse bias at data level one - type float64 ndarray, shape (N,)
+    optics_outputs: dict[str, NDArray[np.float64]],  # optics_outputs = optics (mixed units) - _OPTICS_OUT_KEYS arrays updated in place - type dict of float64 ndarray, shape (N, L)
+    shift: NDArray[np.float64],  # shift = Delta_lambda_r (m) - resonance shift of both data levels, updated in place - type float64 ndarray, shape (N, 2)
+    state: NDArray[np.float64],  # state = X_c (mixed units) - carrier state kept between passes - type float64 ndarray, shape (S, N)
+) -> (
+    NDArray[np.float64]  # return = P_IV (W) - photocurrent times reverse voltage in each junction - type float64 ndarray, shape (N,)
+):
+    from mrm.plant import optics
+    # the default device keeps its optical inputs exactly as the phase model wrote them.
+    if pp.carriers is None:
+        return np.zeros(rp.shape[0])
+    optics.solver_ring_carriers(
+        pp.carriers.packed[b].copy(), rp, np.ascontiguousarray(lam_line_m), np.zeros(lam_line_m.shape[0]), ring_input_w,
+        np.ascontiguousarray(ones_density), v_lo, v_hi, shift, optics_outputs["phi0"], optics_outputs["phi1"],
+        optics_outputs["a0"], optics_outputs["a1"], optics_outputs["e0"], optics_outputs["e1"], np.zeros_like(ring_input_w),
+        optics_outputs["k2t"], optics_outputs["k2d"], optics_outputs["trt"], pp.optics.backscatter_rb[b].copy(), state)
+    # the heat of the collected current joins the switching heat of the same junction.
+    return state[optics.CARRIER_STATE_ROW_ELECTRICAL_HEAT].copy()
+
+
 # solve a bank's heat balance in its data state at the traffic-on target detuning.
 # apply scaled junction swing and weight optics by ones density.
 # compute that state's junction and driver heat.
@@ -106,7 +139,7 @@ def _solver_data_state_heat_balance(
     NDArray[np.float64],  # return[2] = T_ring (K) - ring temperatures after the last iteration - type float64 ndarray, shape (N,)
     NDArray[np.float64],  # return[3] = T_heater (K) - heater-resistor temperatures after the last iteration - type float64 ndarray, shape (N,)
 ]:
-    from mrm.plant import electrical, phase
+    from mrm.plant import electrical, optics, phase
     driver_enable = data_arrays["driver_enable"][b]
     transition_density = data_arrays["transition_density"][b]
     ones_density = data_arrays["ones_density"][b]
@@ -126,6 +159,9 @@ def _solver_data_state_heat_balance(
     p_static = np.nan_to_num(np.asarray(pp.datapath.driver_static_power_w[b]))
     e_tr = np.nan_to_num(np.asarray(pp.datapath.driver_energy_per_transition_j[b]))
     z_heater = gain_b[np.ix_(ring_obs, thermal_sys.heater_src)]       # heater -> ring, K/W
+    # light-induced carriers start from zero and use the ring input powers of the previous pass.
+    ring_input_w = np.zeros((N, L))
+    carrier_state = np.zeros((optics.CARRIER_STATE_ROW_COUNT, N))
     # loss and coupling depend on temperature, so repeat the optics and heat balance.
     for _ in range(iterations):
         optics_outputs = {k: np.zeros((N, L)) for k in _OPTICS_OUT_KEYS}
@@ -136,6 +172,8 @@ def _solver_data_state_heat_balance(
                                   optics_outputs["a1"], optics_outputs["e0"], optics_outputs["e1"],
                               optics_outputs["k2t"], optics_outputs["k2d"], optics_outputs["trt"], shift,
                                   c_junction, r_series, junction_flags)
+        carrier_heat_w = physics_add_lock_carriers(pp, b, rp, lam_line_m, ring_input_w, ones_density, v_lo, v_hi,
+                                                   optics_outputs, shift, carrier_state)
         p_bus_w = p_chip_b.copy()
         t_target_k = np.zeros(N)
         # ring by ring in bus order (the light of each line passes the earlier rings first)
@@ -144,6 +182,7 @@ def _solver_data_state_heat_balance(
             l = int(ring_to_line[n])
             # the bus segment before this ring
             p_bus_w *= bus_t2_b[n]
+            ring_input_w[n] = p_bus_w
             # phase step between the two levels
             dphi = optics_outputs["phi1"][n, l] - optics_outputs["phi0"][n, l]
             # hold the traffic-on lock point - the two levels sit half a phase step either side of its mean phase phi_lock.
@@ -175,6 +214,8 @@ def _solver_data_state_heat_balance(
         electrical.physics_switching_heat_row(c_swing, v_hi - v_lo, bitrate, np.ascontiguousarray(transition_density),
                                           np.ascontiguousarray(driver_enable), 0.5 * (r_series[:, 0] + r_series[:, 1]),
                                           r_out, p_static, e_tr, 0, p_junction_w, p_driver_w)
+        # add the photocurrent heat, which leaves through the same junction source.
+        p_junction_w += carrier_heat_w
         # place each ring's junction and driver heat on its thermal source.
         for n in range(N):
             # a junction source index of -1 means the ring has no junction heat source.

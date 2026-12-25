@@ -29,6 +29,9 @@ TRUTH_FIELDS: tuple[str, ...] = (
     "oracle_reloma",       # 21 oracle relOMA (stable points) at the last oracle evaluation, linear
     "ber",                 # 22 instantaneous BER of the declared line from oma_w
     "declared_line",       # 23 declared line index of the ring (tx.assignment or channel_plan.ring_to_line)
+    "i_junction_a",        # 24 photocurrent collected by the ring junction, A (0 without fidelity.nonlinear_optics)
+    "carrier_density_per_m3",  # 25 light-induced carrier pairs averaged over the circumference, 1/m^3
+    "carrier_shift_m",     # 26 resonance shift from those carriers, m (negative = blue)
 )
 TR = {name: i for i, name in enumerate(TRUTH_FIELDS)}      # Truth field name -> row index
 N_TR = len(TRUTH_FIELDS)   # number of Truth fields

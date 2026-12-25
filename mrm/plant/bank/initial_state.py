@@ -48,7 +48,7 @@ def assembly_reset_device_state(
     plant.k_reset = k0
     # clear the mutable numerical state before applying initial codes and thermal history.
     for a in (S.ring_float, S.ring_int, S.ring_int8, S.ring_bool, S.world_int, S.world_float, S.line_float, S.dp_fv,
-              S.dp_fr, S.dp_fm, S.th_x, S.th_g, S.th_u0, S.th_u1, S.junction, S.mo_sf, S.mo_si, S.mo_fx, S.mo_fc,
+              S.dp_fr, S.dp_fm, S.th_x, S.th_g, S.th_u0, S.th_u1, S.junction, S.carriers, S.mo_sf, S.mo_si, S.mo_fx, S.mo_fc,
               S.mo_fv, S.mo_fr, S.mo_fm, S.mo_samples, S.mo_ticks, S.ts_st, S.ts_fx, S.ts_fc, S.ts_primed, S.ts_fv,
               S.ts_fr, S.ts_fm, S.ts_latest, S.ts_new, S.ts_sampled, S.rb_st, S.rb_fv, S.rb_fr, S.rb_fm,
               S.pipe_vals, S.pipe_ticks, S.pipe_meta, S.sat, S.tune, S.fobs, S.fact, S.truth, S.truth_line,

@@ -83,6 +83,8 @@ def io_record_world_endpoint(
         P.assign_mode,
         rec_db or last_step,
         True,
+        S.carriers[b],
+        P.mo_source,
         truth_ws,
     )
     # refresh the ideal reference when this interval includes the next scheduled oracle tick.

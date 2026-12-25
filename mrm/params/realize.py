@@ -20,6 +20,7 @@ from mrm.params.realization.geometry import (
     JACOBIAN_TARGETS,
 )
 from mrm.params.realization.optical_inputs import _assembly_device_lasers, _assembly_device_optics
+from mrm.params.realization.carriers import _assembly_carriers
 from mrm.params.realization.data_inputs import _assembly_bias_supply, _assembly_data_path
 from mrm.params.realization.thermal_device import _assembly_thermal_device
 from mrm.params.realization.world_inputs import WorldInputs
@@ -44,6 +45,7 @@ from mrm.params.realization.properties import (
     DatapathParams,
     FidelityFlags,
     HeaterParams,
+    CarrierParams,
     JunctionParams,
     LaserParams,
     LayoutParams,
@@ -62,6 +64,7 @@ from mrm.units import C0
 
 __all__ = [
     'BiasDacParams',
+    'CarrierParams',
     'DatapathParams',
     'FidelityFlags',
     'HeaterParams',
@@ -163,6 +166,7 @@ def assembly_device_worlds(
     # The driver and receiver use each die’s electrical settings and incident laser power.
     datapath = _assembly_data_path(cfg, inputs, switches, BN, B1)
     laser = _assembly_device_lasers(cfg, inputs, B1, grid_frequencies_hz, directions)
+    carriers = _assembly_carriers(cfg, inputs, optics, junction, monitor, BN)
     # Record the fixed production laws and the noise or splitting present on this hardware.
     flags = FidelityFlags(
         self_heating=1,
@@ -172,7 +176,8 @@ def assembly_device_worlds(
         shot_noise=1,
         pattern_noise=schema.helper_enum_code("fidelity.pattern_noise", cfg.helper_device_value("fidelity.pattern_noise")),
         data_modulation=0,
-        heater_anchor=1)
+        heater_anchor=1,
+        nonlinear_optics=int(carriers is not None))
 
     # Missing required physical inputs must be reported before an experiment advances.
     _validation_finite_device_inputs(optics, thermal, heater, laser, junction)
@@ -199,4 +204,4 @@ def assembly_device_worlds(
         timing=timing, flags=flags, world=frozen_world, world_choices=samples.world_choices,
         seeds={k: _packing_readonly_array(v) for k, v in element_seeds.items()}, config_hash=cfg.helper_device_fingerprint(), values=frozen_values,
         derivations=dict(ctx.derivations), diagnostics=diagnostics, thermal_inputs=thermal.inputs,
-        derivations_by_world=tuple(one.derivations for one in individual_solutions))
+        derivations_by_world=tuple(one.derivations for one in individual_solutions), carriers=carriers)

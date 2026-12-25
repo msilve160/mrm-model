@@ -16,6 +16,7 @@ TRUTH_SOURCES = {
     "bias_v": "ring_float.bi_vavg", "order": "ring_int.order", "line_on": "ring_int.line_on",
     "t_base_k": "world_float.t_base1", "monitor_code": "ring_int.mo_latest", "oracle_reloma": "ring_float.oracle",
     "ber": "ring_float.ber", "declared_line": "ring_int.decl",
+    "i_junction_a": "S.carriers", "carrier_density_per_m3": "S.carriers", "carrier_shift_m": "S.carriers",
 }
 
 # What each sensor channel of mrm.core.channels.V1_CHANNEL_TABLE is packed from (io.packing_released_observation).
@@ -49,6 +50,7 @@ TRUTH_SYMBOLS = {
     "detuning_hwhm": r"2(\lambda_r - \lambda_L)/\Delta\lambda_{\mathrm{FWHM}}", "i_monitor_a": r"I_{\mathrm{mon}}",
     "oma_w": r"\mathrm{OMA}", "reloma": r"\mathrm{relOMA}", "er_db": r"\mathrm{ER}", "il_db": r"\mathrm{IL}",
     "bias_v": r"V_{\mathrm{bias}}", "order": r"m", "ber": r"\mathrm{BER}",
+    "i_junction_a": r"I_{\mathrm{ph}}", "carrier_density_per_m3": r"\bar{N}", "carrier_shift_m": r"\delta\lambda_c",
 }
 OBS_SYMBOLS = {"rx.error_count": r"N_{\mathrm{err}}", "tx.bits": r"N_{\mathrm{bits}}"}
 ACT_SYMBOLS: dict = {}

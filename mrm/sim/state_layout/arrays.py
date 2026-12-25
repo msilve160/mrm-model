@@ -72,6 +72,12 @@ KSTATE = (
       "Junction values of each NRZ level: [0] resonance shift, [1] junction capacitance, [2] series resistance.",
       "m, F, ohm", "(B, 3, N, 2)", "tick", "optics_in: phase.physics_evaluate_binary_ring_optical_inputs_with_workspace",
       "P.ph_ring ring_float.t_ring ring_float.v_lo ring_float.v_hi P.jt_grid P.jt_dn P.jt_al P.jt_c P.jt_rs"),
+    assembly_state_array("carriers",
+      "Light-induced carriers of each ring (CARRIER_STATE_ROW_* of mrm.plant.optical.carriers): generation rate, two-photon loss, "
+      "mean density, resonance shift, added loss, photocurrent, electrical heat, solver residual.",
+      "1/(m^3 s), 1/m, 1/m^3, m, 1/m, A, W, 1", "(B, 8, N)", "state", "optics_in: optics.solver_ring_carriers",
+      "P.nl_on P.nl_ring P.ph_ring S.junction ring_float.v_lo ring_float.v_hi ring_float.rho line_float.lam line_float.pchip "
+      "selfheat.rl_pin", note="All zeros when P.nl_on is 0."),
     # monitor
     assembly_state_array("mo_sf", "Monitor front-end float state per ring: integrator sums, noise variances, rc filter outputs (_SF_* of "
       "mrm.plant.sensing).", "A, A^2", "(B, N, 8)", "state", "sensors: sensing.physics_monitor_tick_row",

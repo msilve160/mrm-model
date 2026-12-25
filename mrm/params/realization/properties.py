@@ -153,6 +153,19 @@ class JunctionParams(_Frozen):
     loss_ratio_q: np.ndarray           # (B,1) q = lambda d_alpha/(4 pi d_n) (nan when absent)
 
 
+# light-induced carriers of each ring, present only when fidelity.nonlinear_optics is carriers.
+# `packed` holds one row of mrm.plant.optical.carriers CARRIER_COLUMN_* values per ring.
+@dataclass(frozen=True)
+class CarrierParams(_Frozen):
+    two_photon_absorption_m_per_w: np.ndarray   # (B,N) beta_TPA
+    mode_area_m2: np.ndarray                    # (B,N) A_eff
+    index_weight_silicon: np.ndarray            # (B,N) dn_eff/dn_Si
+    recombination_lifetime_s: np.ndarray        # (B,N) lifetime without a collecting field
+    sweep_distance_m: np.ndarray                # (B,N) drift distance to collection
+    photogeneration_loss_per_m: np.ndarray      # (B,N) pair-creating part of the linear absorption
+    packed: np.ndarray                          # (B,N,CARRIER_COLUMN_COUNT)
+
+
 # heater resistance, driver limits, DAC errors, and readback settings.
 # driver codes are 0 for voltage, 1 for current, and 2 for power.
 # each world uses its selected law and that law's corresponding full scale.
@@ -236,6 +249,7 @@ class MonitorParams(_Frozen):
     ref_tap_responsivity_a_per_w: np.ndarray | None = None  # (B,1) nan = the drop PD's
     ref_tap_dark_i0_a: np.ndarray | None = None  # (B,1) nan = the drop PD's
     adc_ref_site: str = "package_base"  # ring.monitor.adc_ref_site - package_base | monitor_pd
+    source: int = 0                    # ring.monitor.source - 0 drop port, 1 junction photocurrent
 
 
 # temperature-sensor placement, sample timing, noise, and calibration errors.
@@ -345,9 +359,10 @@ class FidelityFlags(_Frozen):
     pattern_noise: int       # index in the schema enum (0 off)
     data_modulation: int     # 0 mean, 1 lut
     heater_anchor: int       # 0 lock_slope, 1 fsr_integral
+    nonlinear_optics: int = 0  # 0 off, 1 light-induced carriers
 
     ORDER = ("self_heating", "thermo_optic_order", "thermal_model", "junction_model", "backscatter",
-             "shot_noise", "pattern_noise", "data_modulation", "heater_anchor")
+             "shot_noise", "pattern_noise", "data_modulation", "heater_anchor", "nonlinear_optics")
 
     # Put the fixed model settings in the order recorded by machine-readable consumers.
     def packing_flag_codes(
@@ -392,6 +407,7 @@ class PlantParams:
     diagnostics: dict = field(repr=False)
     thermal_inputs: ThermalInputs | None = field(default=None, repr=False)
     derivations_by_world: tuple[dict, ...] = field(default=(), repr=False)
+    carriers: CarrierParams | None = None      # None when fidelity.nonlinear_optics is off
 
     # Select the whole bank at one world index while keeping its arrays usable by a single-world run.
     def helper_select_world(

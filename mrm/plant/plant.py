@@ -262,7 +262,7 @@ class Plant:
         self.P = P0._replace(th_a=np.zeros(shape), th_c0=np.zeros(shape), th_c1=c1,
                              policy=type(P0.policy)(kernel.POLICY_FIXED), sc_sig_i=held_signals)
         S = self.S
-        names = ("th_x", "th_t_obs", "th_g", "th_u0", "th_u1")
+        names = ("th_x", "th_t_obs", "th_g", "th_u0", "th_u1", "carriers")
         rows = [kernel.RF_P_PREV, kernel.RF_T_RING, kernel.RF_T_HEATER, kernel.RF_T_PD, kernel.RF_T_NEW,
                 kernel.RF_P_NEW, kernel.RF_HE_P, kernel.RF_P_ABS]     # the per-ring thermal rows that the settle keeps
         kept_thermal_state = {name: getattr(S, name).copy() for name in names}

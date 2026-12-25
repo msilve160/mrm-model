@@ -178,6 +178,9 @@ class ReferenceEngine:
         self.lock_ref = plant.metrics_spec.packing_reference_detuning(B, N)
         # resonance shifts for both binary data levels, refilled each tick.
         self.shift = np.zeros((B, N, 2))
+        # light-induced carriers of each ring, and the optical power its monitor sees.
+        self.carriers = plant.S.carriers.copy()
+        self.monitor_input_w = np.zeros((B, N))
         # scenario fault.controller_reset - its rising edge is latched in the interval and served at the next edge
         self._ctrl_reset = np.zeros(B, bool)
         self._ctrl_reset_prev = np.zeros(B, bool)
@@ -457,6 +460,17 @@ class ReferenceEngine:
             )
             # average the series resistance of the two binary data levels.
             r_s[b] = 0.5 * (rs[:, 0] + rs[:, 1])
+            # add the shift and loss of the light-induced carriers at the last recorded ring input powers.
+            if self.plant.pp.carriers is not None:
+                recorded = self._packing_view_self_heating_rows(b)
+                optics.solver_ring_carriers(
+                    self.plant.pp.carriers.packed[b], phase_params.ring[b], np.ascontiguousarray(lam[b]),
+                    np.ascontiguousarray(p_chip[b]), recorded.out_rl[optics.RING_LINE_OUTPUT_ROW_INPUT_POWER],
+                    np.ascontiguousarray(rho[b]), np.ascontiguousarray(v_lo[b]), np.ascontiguousarray(v_hi[b]), shift,
+                    ring_optics["phi0"], ring_optics["phi1"], ring_optics["a0"], ring_optics["a1"],
+                    ring_optics["e0"], ring_optics["e1"], np.ascontiguousarray(recorded.psi), ring_optics["k2t"], ring_optics["k2d"],
+                    ring_optics["trt"], recorded.rb, self.carriers[b],
+                )
             self.shift[b] = shift
             # write this world's inputs into its named self-heating views.
             views = self._packing_view_self_heating_rows(b)
@@ -542,6 +556,8 @@ class ReferenceEngine:
                 junction_heat_w[b],
                 driver_heat_w[b],
             )
+        # collected photocarriers cross the reverse bias, and the supply energy they release heats the junction.
+        junction_heat_w += self.carriers[:, optics.CARRIER_STATE_ROW_ELECTRICAL_HEAT]
         # thermal inputs
         u0 = np.zeros((B, thermal_system.helper_source_count))
         u1 = np.zeros((B, thermal_system.helper_source_count))
@@ -642,9 +658,16 @@ class ReferenceEngine:
         t_pd = np.where(pd_observers[None, :] >= 0, self.t_obs[:, np.maximum(pd_observers, 0)], self.t_ring)
         # the ADC reference temperature (ring.monitor.adc_ref_site) - the PD observer, or the package base at k + 1
         t_adc = self.mon.hw.physics_converter_reference_temperature(t_pd, t_base_end)
+        self.monitor_input_w = out_r[:, optics.RING_OUTPUT_ROW_TOTAL_CLOCKWISE_DROP_POWER]
+        # a junction monitor reads its own current, passed on as the equivalent photodiode power.
+        if int(P.mo_source):
+            # divide by the responsivity that the monitor multiplies back in.
+            self.monitor_input_w = (
+                self.carriers[:, optics.CARRIER_STATE_ROW_PHOTOCURRENT] / self.plant.pp.monitor.responsivity_a_per_w
+            )
         self.mon.physics_sample_monitor_tick(
             k,
-            p_pd_w=out_r[:, optics.RING_OUTPUT_ROW_TOTAL_CLOCKWISE_DROP_POWER],
+            p_pd_w=self.monitor_input_w,
             p_bg_w=p_bus,
             t_pd_k=t_pd,
             t_adc_k=t_adc,
