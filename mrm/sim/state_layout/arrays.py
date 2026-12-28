@@ -74,8 +74,8 @@ KSTATE = (
       "P.ph_ring ring_float.t_ring ring_float.v_lo ring_float.v_hi P.jt_grid P.jt_dn P.jt_al P.jt_c P.jt_rs"),
     assembly_state_array("carriers",
       "Light-induced carriers of each ring (CARRIER_STATE_ROW_* of mrm.plant.optical.carriers): generation rate, two-photon loss, "
-      "mean density, resonance shift, added loss, photocurrent, electrical heat, solver residual.",
-      "1/(m^3 s), 1/m, 1/m^3, m, 1/m, A, W, 1", "(B, 8, N)", "state", "optics_in: optics.solver_ring_carriers",
+      "mean density, resonance shift, added loss, photocurrent, electrical heat, solver residual, failed solves.",
+      "1/(m^3 s), 1/m, 1/m^3, m, 1/m, A, W, 1, 1", "(B, 9, N)", "state", "optics_in: optics.solver_ring_carriers",
       "P.nl_on P.nl_ring P.ph_ring S.junction ring_float.v_lo ring_float.v_hi ring_float.rho line_float.lam line_float.pchip "
       "selfheat.rl_pin", note="All zeros when P.nl_on is 0."),
     # monitor

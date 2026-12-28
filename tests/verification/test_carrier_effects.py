@@ -405,3 +405,54 @@ def test_junction_monitor_reads_the_photocurrent():
         assert tr.i_monitor_a[0, 0] - dark == pytest.approx(tr.i_junction_a[0, 0], rel=1e-6)
         codes[dbm] = tr.i_junction_a[0, 0]
     assert codes[11.0] > 1.9 * codes[8.0]
+
+
+def test_preset_coefficients_agree_with_the_material_library(packed):
+    """The device's two-photon coefficient is the same central value that mrm.materials keeps for the power bound."""
+    from mrm.materials import physics_two_photon_absorption
+    assert packed[0, cr.CARRIER_COLUMN_TWO_PHOTON_COEFFICIENT] == pytest.approx(physics_two_photon_absorption(), rel=1e-12)
+
+
+def test_failed_solves_are_counted_and_reported(packed, ring_rows, monkeypatch, locked):
+    """A solve that runs out of passes raises its ring's counter, and io_run_diagnostics reports the sum. The nominal
+    run has none. The uncompiled solver is used so the pass limit can be lowered."""
+    monkeypatch.setattr(cr, "CARRIER_SOLVE_MAX_PASSES", 2)
+    monkeypatch.setattr(optics, "solver_ring_carriers", cr.solver_ring_carriers.py_func)
+    ring = _OneRing(packed, ring_rows, 8e-3)
+    state = ring.solve().copy()
+    assert state[cr.CARRIER_STATE_ROW_FAILED_SOLVES] == 1
+    assert state[cr.CARRIER_STATE_ROW_RESIDUAL] > cr.CARRIER_SOLVE_TOLERANCE
+    plant = locked["on"][0]
+    assert plant.io_run_diagnostics()["carriers_not_converged"].tolist() == [0]
+
+
+def test_one_world_taken_from_a_batch_keeps_its_carriers():
+    """PlantParams selection slices the carrier record, so a single sampled bank reruns with its own
+    constants."""
+    _, _, plant = parity._setup(B=3, n_ticks=1, ovr=[ON])
+    one = plant.pp.helper_select_world(1)
+    assert one.carriers.packed.shape == (1, *plant.pp.carriers.packed.shape[1:])
+    np.testing.assert_array_equal(one.carriers.packed[0], plant.pp.carriers.packed[1])
+    np.testing.assert_array_equal(one.carriers.mode_area_m2[0], plant.pp.carriers.mode_area_m2[1])
+
+
+def test_long_steps_follow_one_microsecond_steps():
+    """The auto step policy advances up to 64 ticks at once. Under a slow base-temperature ramp it follows the fixed
+    1 us steps with carriers on: detuning within 0.3 pm and photocurrent within 0.1 %."""
+    from mrm.scenarios import generators
+    cfg = engine._g26_config(*engine.ONE_RING, *engine.CLEAN, ON, "controller_interface.update_rate_hz=10000.0")
+    _, code = engine._lock_code(cfg)
+    out = {}
+    for policy in ("fixed", "auto"):
+        sc = engine._scenario_plus(cfg, generators.assembly_linear_table("thermal.t_base_k", [0.0, 1.5e-3, 4.5e-3], [0.0, 0.0, 0.6]))
+        pl = engine._plant(cfg, sc, record=[("detuning_m", 100, "mean"), ("i_junction_a", 100, "last")], n_rec=4500,
+                           substep_policy=policy)
+        engine._settle_on_upper_branch(pl, code, n_up=300, n_ramp=300, n_hold=900)
+        pl.physics_advance_with_commands(None, 3000)
+        out[policy] = (pl.io_recorded_traces(), pl.io_run_diagnostics())
+    assert int(out["auto"][1]["substeps"][0]) < 0.6 * int(out["fixed"][1]["substeps"][0])
+    fixed, auto = (out[k][0] for k in ("fixed", "auto"))
+    d = [t["detuning_m@100:mean"]["value"][15:, 0, 0] for t in (fixed, auto)]
+    i = [t["i_junction_a@100:last"]["value"][15:, 0, 0] for t in (fixed, auto)]
+    assert np.max(np.abs(d[0] - d[1])) < 0.3e-12
+    np.testing.assert_allclose(i[1], i[0], rtol=1e-3)

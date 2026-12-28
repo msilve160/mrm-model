@@ -628,7 +628,7 @@ class Plant:
         return self.records_state.packing_completed_windows(self.dt, self.k_reset)
 
     # copy run counters and queue capacities for analysis.
-    # include unconverged self-heating solves, dropped sensor samples, queue overflows, clipped commands, substep counts, and fast-kernel calls.
+    # include unconverged self-heating and carrier solves, dropped sensor samples, queue overflows, clipped commands, substep counts, and fast-kernel calls.
     # a failed solve can indicate a fold crossing or invalid bounds.
     def io_run_diagnostics(
         self: Plant,  # self = plant (mixed units) - realized device parameters, mutable simulation state and controller interface - type Plant
@@ -636,7 +636,10 @@ class Plant:
         dict  # return = counts (events) - solver and hardware event counts plus queue capacities - type dict
     ):
         wi = self.S.world_int
+        # each ring counts its own failed carrier solves, so sum over the rings of a world.
+        carrier_failures = self.S.carriers[:, optics.CARRIER_STATE_ROW_FAILED_SOLVES].sum(axis=1).astype(np.int64)
         return {"selfheat_not_converged": wi[:, kernel.WI_N_FAIL].copy(),
+                "carriers_not_converged": carrier_failures,
                 "selfheat_evaluations": wi[:, kernel.WI_SH_ITER].copy(),
                 "monitor_block_lost": wi[:, kernel.WI_MON_LOST].copy(),
                 "monitor_fifo_lost": wi[:, kernel.WI_MON_FIFO_LOST].copy(),

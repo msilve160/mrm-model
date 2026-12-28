@@ -5,7 +5,7 @@ import math
 
 from numba import njit
 
-from mrm.plant.optical.fields import solver_exact_ring_fields_and_phase_derivatives
+from mrm.plant.optical.fields import solver_exact_ring_fields_and_energy
 from mrm.plant.optical.layout import (
     Complex128Matrix,
     Float64Matrix,
@@ -42,10 +42,12 @@ CARRIER_STATE_ROW_ADDED_LOSS = 4            # alpha_TPA + alpha_FCA, 1/m
 CARRIER_STATE_ROW_PHOTOCURRENT = 5          # collected junction current, A
 CARRIER_STATE_ROW_ELECTRICAL_HEAT = 6       # sum of junction current times reverse voltage, W
 CARRIER_STATE_ROW_RESIDUAL = 7              # relative change left in G and alpha_TPA, 1
-CARRIER_STATE_ROW_COUNT = 8
+CARRIER_STATE_ROW_FAILED_SOLVES = 8         # solves since the last reset that ran out of passes, 1
+CARRIER_STATE_ROW_COUNT = 9
 
 # stop when another pass would change generation and two-photon loss by less than this fraction.
-CARRIER_SOLVE_TOLERANCE = 1e-11
+# a carrier shift of a few picometres is then settled to about 1e-9 pm.
+CARRIER_SOLVE_TOLERANCE = 1e-9
 CARRIER_SOLVE_MAX_PASSES = 400
 
 
@@ -218,7 +220,7 @@ def physics_circulating_power_sums(
         if line_input_w <= 0.0:
             continue
         # solve the settled fields with sqrt(1 - K^2) and sqrt(K^2) as the coupler amplitudes and -ln(a) as the field loss.
-        solution = solver_exact_ring_fields_and_phase_derivatives(
+        solution = solver_exact_ring_fields_and_energy(
             phase_rad[ring_index, line] + coupler_phase_rad[ring_index, line],
             -math.log(field_transmission[ring_index, line]),
             math.sqrt(1.0 - through_coupling[ring_index, line]),
@@ -476,3 +478,6 @@ def solver_ring_carriers(
             (1.0 - p_one) * rate_zero * level_zero_bias_v[n] + p_one * rate_one * level_one_bias_v[n]
         )
         state[CARRIER_STATE_ROW_RESIDUAL, n] = residual
+        # count a solve that used every pass, so that a run can report it.
+        if residual > CARRIER_SOLVE_TOLERANCE:
+            state[CARRIER_STATE_ROW_FAILED_SOLVES, n] += 1.0

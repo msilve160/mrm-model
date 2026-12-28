@@ -182,7 +182,7 @@ def physics_carrier_temperature_factor(
 
 
 # two-photon absorption coefficient of Si near 1310 nm, m/W — nominal 0.9 cm/GW = 9e-12 m/W (inferred central), range 0.5-2.0 cm/GW (Lin 2007 — 0.57 +/- 0.17 at 1315 nm. Bristow 2007 — 2.1 +/- 0.4 at 1220 nm. factor-3 group disagreement, not resolved).
-# the plant has no TPA — this value documents the bound that shows TPA is negligible (tests/verification/test_engine_physics.py, test_nonlinear_bounds, checks that bound with its own values).
+# the plant leaves TPA out by default and reads its own coefficient when fidelity.nonlinear_optics is carriers — this value documents the bound that shows TPA is negligible (tests/verification/test_engine_physics.py, test_nonlinear_bounds, checks that bound with its own values).
 def physics_two_photon_absorption(
     corner: str = 'nominal',  # corner = corner (1) - nominal value or an uncertainty endpoint listed in the source record - type str scalar
 ) -> (

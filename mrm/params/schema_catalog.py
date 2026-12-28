@@ -144,9 +144,9 @@ DELETED = {
     "ring.optics.dlnqi_dt_per_k": "split into dln_alpha_dt_ring_per_k and dln_alpha_dt_heater_per_k",
     "ring.monitor.dark_doubling_k": "renamed: ring.monitor.dark_activation_ev (Arrhenius law)",
     "ring.heater.full_scale": "split into full_scale_v, full_scale_a and full_scale_w",
-    "ring.optics.tpa_beta_m_per_w": "removed: nonlinear optics is excluded with a computed bound",
-    "ring.optics.n2_m2_per_w": "removed: nonlinear optics is excluded with a computed bound",
-    "ring.optics.mode_area_um2": "removed: nonlinear optics is excluded with a computed bound",
+    "ring.optics.tpa_beta_m_per_w": "moved: ring.carriers.two_photon_absorption_m_per_w",
+    "ring.optics.n2_m2_per_w": "removed: the Kerr effect is excluded with a computed bound",
+    "ring.optics.mode_area_um2": "moved: ring.carriers.mode_area_um2",
 }
 
 # shared conditions, records

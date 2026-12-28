@@ -89,7 +89,7 @@ The pair-creating loss $`\alpha_\mathrm{pg}`$ is the least certain input. Yu et 
 
 ## Numerical method
 
-- **In the plant tick** ([carriers.py](../../mrm/plant/optical/carriers.py)). The slowest carrier rate is a thousand times faster than the 1 µs tick at a 1 ns lifetime, so carriers are settled in every tick. Their shift changes the light that makes them, so $`G`$ and $`\alpha_\mathrm{TPA}`$ are solved together by a damped secant iteration to a relative change of $`10^{-11}`$. The start point is the last tick's state, so a ring stays on its branch. Powers are averaged over the two data levels because carriers and heat integrate over many bits. The ring input power is the one recorded in the previous tick, the same lag the plant uses between rings.
+- **In the plant tick** ([carriers.py](../../mrm/plant/optical/carriers.py)). The slowest carrier rate is a thousand times faster than the 1 µs tick at a 1 ns lifetime, so carriers are settled in every tick. Their shift changes the light that makes them, so $`G`$ and $`\alpha_\mathrm{TPA}`$ are solved together by a damped secant iteration to a relative change of $`10^{-9}`$. A solve that runs out of passes is counted in the run diagnostics as `carriers_not_converged`. The start point is the last tick's state, so a ring stays on its branch. Powers are averaged over the two data levels because carriers and heat integrate over many bits. The ring input power is the one recorded in the previous tick, the same lag the plant uses between rings.
 - **In the warm start.** The lock survey calls the same solver, so a run starts at a code that already includes the carriers.
 - **In the time domain** ([carrier_dynamics.py](../../mrm/waveform/carrier_dynamics.py)). Settled states come from a scan over stored energy, where the needed input power is an explicit function even in a bistable ring. The eigenvalues of the linearized equations name each state stable, a saddle or oscillating. A stiff solver (LSODA) integrates the motion.
 
@@ -103,4 +103,6 @@ The nominal modulator does not oscillate at any scanned cold detuning (60 half l
 - Both data levels see the same carrier density.
 - Kerr shift, avalanche gain, carrier diffusion and the voltage drop of the photocurrent across the series resistance are left out. The Kerr shift is below 2 pm at 9 dBm on the bus (`test_nonlinear_bounds`).
 - The oracle's detuning scan holds the carriers at their value for the present detuning.
+- Controllers that carry their own ring model do not include the carriers.
+- An eight-ring tick takes about 1.8 times as long with carriers on (31 against 17 µs per bank). It is unchanged with them off.
 - The time-domain model keeps one laser line, one direction, a constant voltage and one thermal pole.

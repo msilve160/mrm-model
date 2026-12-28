@@ -111,7 +111,7 @@ def _physics_evaluate_world_truth(
     assign_mode: int,  # assign_mode = assign_mode (1) - assignment policy, zero for fixed lines and one for a common cyclic shift - type int
     with_db: bool,  # with_db = with_db (1) - whether to evaluate extinction and insertion loss in decibels - type bool
     dark_known: bool,  # dark_known = dark_known (1) - whether the monitor has evaluated dark current at this endpoint - type bool
-    carriers: NDArray[np.float64],  # carriers = X_c (mixed units) - light-induced carrier state of this world - type float64 ndarray, shape (8, N)
+    carriers: NDArray[np.float64],  # carriers = X_c (mixed units) - light-induced carrier state of this world - type float64 ndarray, shape (9, N)
     mo_source: int,  # mo_source = source (1) - monitor current source, zero for the drop photodiode and one for the ring junction - type int
     ws: NDArray[np.float64],  # ws = ws (mixed units) - cold laser wavelengths, Newton iterates and active flags - type float64 ndarray, shape (3, N)
 ) -> None:  # return = None (1) - writes ring and line truth, resonance orders, offsets and wrong-line flags - type None

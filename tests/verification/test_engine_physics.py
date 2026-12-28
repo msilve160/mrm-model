@@ -10,7 +10,7 @@ The tests run the plant tick by tick and compare it with an independent calculat
 - thermal crosstalk: ring 0 locking onto its line heats ring 1 by the cross term of the thermal model;
 - the bias actuator, the data-activity heat and the monitor photodiode;
 - noise and random streams (dt invariance, batch and thread invariance);
-- the bound that lets the model leave out nonlinear optics (TPA, free carriers, Kerr);
+- the bound that lets the default model leave out nonlinear optics (TPA, free carriers, Kerr);
 - the steady-state survey over ambient and bias, the auto substep policy, and the Truth detuning;
 - the Truth-fed oracle on the engine, and the dt invariance of the metrics.
 

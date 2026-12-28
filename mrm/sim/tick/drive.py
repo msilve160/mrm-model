@@ -125,7 +125,7 @@ def physics_prepare_ring_drive(
     psi: NDArray[np.float64],  # psi = psi (rad) - coupler phase - type float64 ndarray, shape (N, L)
     rbk: NDArray[np.complex128],  # rbk = r_b (1) - complex round-trip backscatter by ring and resonance order - type complex128 ndarray, shape (N, E)
     ring_input_w: NDArray[np.float64],  # ring_input_w = P_in (W) - line power recorded at each ring input at the end of the last interval - type float64 ndarray, shape (N, L)
-    carriers: NDArray[np.float64],  # carriers = X_c (mixed units) - light-induced carrier state of this world - type float64 ndarray, shape (8, N)
+    carriers: NDArray[np.float64],  # carriers = X_c (mixed units) - light-induced carrier state of this world - type float64 ndarray, shape (9, N)
     ring_len_m: NDArray[np.float64],  # ring_len_m = ring_len_m (m) - ring circumference - type float64 ndarray, shape (R,)
 ) -> None:  # return = None (1) - writes the settled drive, optical coefficients and heat inputs in place - type None
     # 7. [bias] bias DAC path, as mrm.plant.electrical.physics_bias_tick_row - the command is the scenario's
