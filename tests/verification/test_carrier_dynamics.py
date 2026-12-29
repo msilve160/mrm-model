@@ -195,6 +195,6 @@ def test_input_errors(packed):
         RingCarrierDynamics.assembly_from_ring(dataclasses.replace(ring, g=1e9 + 0j, omega_l=1e15), *args)
     with pytest.raises(ValueError, match="positive input power"):
         _high_q_ring(packed, 1e5, 1e-9, 0.0).solver_operating_points(0.0)
-    pp = engine._plant(engine._g26_config(*engine.ONE_RING, *engine.CLEAN)).pp
+    pp = engine._plant(engine._lightmatter_2026_config(*engine.ONE_RING, *engine.CLEAN)).pp
     with pytest.raises(ValueError, match="nonlinear_optics"):
         RingCarrierDynamics.assembly_from_plant_params(pp, 1.05, 1e4, 1e-6)

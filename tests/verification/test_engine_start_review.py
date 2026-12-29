@@ -2,7 +2,7 @@
 
 Read this first
 ---------------
-Each group of tests pins one rule of docs/ENGINE.md, "Start states", that an engine review found broken:
+Each group of tests pins one rule of docs/reference/HOW-A-RUN-WORKS.md, "The chip is started", that an engine review found broken:
 
 1. ``Plant.solver_settled_thermal_state`` iterates at the scenario inputs of the reset tick. If every DC iteration advanced the scenario
    clock by one tick, an input that changes inside the first ~20 ticks (an aggressor switched on at 10 us) would be
@@ -13,7 +13,7 @@ Each group of tests pins one rule of docs/ENGINE.md, "Start states", that an eng
    other world's settled state by up to ~1 mK.
 3. ``order='reachable'`` hops until no ring needs a negative heater power. Hopping a ring adds about one FSR of
    heater power, and its crosstalk can push rings with a valid heater-up code below zero. A single re-solve would
-   leave them without a code (g26 seeds 1000, B = 8: rings [0, 1], [0, 4], [1, 5]).
+   leave them without a code (lightmatter_2026_eight_ring_transmitter seeds 1000, B = 8: rings [0, 1], [0, 4], [1, 5]).
 4. The warm-start codes use the data path of the reset tick (driver enable, swing scale, transition and ones
    density). Codes that always assume traffic on would start a scenario with traffic off (traffic_start_stop)
    65-98 pm blue of the lock (the ~1-1.4 K of data heat would be missing).
@@ -46,7 +46,7 @@ _SETTLE_RING_ROWS = [kernel.RF_P_PREV, kernel.RF_T_RING, kernel.RF_T_HEATER, ker
 def cfg():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return params.io_load_device("g26")
+        return params.io_load_device("lightmatter_2026_eight_ring_transmitter")
 
 
 def _run(cfg, scenario, **kw):
@@ -121,7 +121,7 @@ def test_a_settled_world_does_not_depend_on_its_batch(cfg):
 # ------------------------------------------------------------------ the reachable order hops until no power is negative
 
 def test_reachable_order_hops_until_no_ring_needs_negative_power(cfg):
-    """g26 seeds 1000, B = 8, sampled: the heater-up order leaves 10 rings without a code (they need a negative heater
+    """lightmatter_2026_eight_ring_transmitter seeds 1000, B = 8, sampled: the heater-up order leaves 10 rings without a code (they need a negative heater
     power). Hopping them adds ~1 FSR of heater power each, whose crosstalk pushed three rings that had heater-up codes
     (world 0 rings 1 and 4, world 1 ring 5: p_h 1.29, 3.00, 0.67 mW) below zero; a single re-solve would leave them
     at code_min. They are hopped too, and so is world 0 ring 3, which their own heat pushes below zero in turn
@@ -177,7 +177,7 @@ def test_warm_start_codes_take_the_data_state_of_the_reset_tick(cfg):
     65-98 pm blue, the data heat missing). A start at ones density 0 (Sun et al. steps from t = 0): within 6 pm
     (measured 0.5 pm at the first ring of the bus to 4.6 pm at the last; traffic-on codes: 13-24 pm). The residual
     grows along the bus: solver_locked_steady_state does not model the upstream rings' filtering of the other lines,
-    which the ones density changes (docs/ENGINE.md, "Start states")."""
+    which the ones density changes (docs/reference/HOW-A-RUN-WORKS.md, "The chip is started")."""
     rec = [RecordSpec("detuning_m", 100, "last")]
     kw = dict(duration_s=3e-3, record=rec)
     st = _run(cfg, library.assembly_static(), **kw)

@@ -2,7 +2,7 @@
 
 Read this first
 ---------------
-"The materials notes" are docs/research/02_materials.md and its verification log. "§2.2" and "log #2" in the
+"The materials notes" are docs/research/02_MATERIALS.md and its verification log. "§2.2" and "log #2" in the
 docstrings below are sections and log entries of that file. The expected numbers are typed in here from the notes
 (and the printed sources they quote), NOT read from mrm/data/materials.json, so an edit of the JSON cannot make
 these tests pass by itself. A second group checks that every reference value stored in materials.json is reproduced
@@ -212,7 +212,7 @@ def test_si3n4():
 def test_alpha_si_okada_and_souza_crosscheck():
     T = np.array([273.15, 300.0, 375.0, 400.0])
     assert _close(materials.physics_silicon_expansion_coefficient(T), [2.327e-6, 2.568e-6, 3.082e-6, 3.212e-6], atol=0.002e-6)
-    # Souza 2018 (docs/research/06_textbook_audit.md, §2.6, corrected): 2.5e-6 at 300 K within Okada's +/-2e-7;
+    # Souza 2018 (docs/research/06_TEXTBOOK_AUDIT.md, §2.6, corrected): 2.5e-6 at 300 K within Okada's +/-2e-7;
     # net rise ~+27 %/100 K (ours +25 %)
     assert abs(materials.physics_silicon_expansion_coefficient(300.0) - 2.5e-6) < 2e-7
     assert abs(materials.physics_silicon_expansion_coefficient(400.0) / materials.physics_silicon_expansion_coefficient(300.0) - 1.27) < 0.04
@@ -440,7 +440,7 @@ def test_heater_tcr_families():
         for c in ("n", "p"):
             for t in (300.0, 375.0):
                 assert lo <= materials.physics_doped_silicon_resistance_slope(N, t, c) <= hi
-    # the textbook's G25 fit (1e-3 /K) sits at the low end of doped Si
+    # the textbook's LIGHTMATTER_2025 fit (1e-3 /K) sits at the low end of doped Si
     assert materials.io_material_data()["heater_tcr_family"]["textbook_g25_fit"]["value"] == lo
     assert abs(materials.physics_heater_resistance_ratio(375.0, 300.0, 1.4e-3) - 1.105) < 1e-12
     with pytest.raises(ValueError):
@@ -451,7 +451,7 @@ def test_heater_tcr_families():
 
 def test_ge_photodiode():
     assert abs(materials.physics_detector_quantum_limit(L1310) - 1.0566) < 1e-4
-    assert materials.physics_detector_quantum_limit(L1310) > 1.04          # G25 top end is 98 % of the limit
+    assert materials.physics_detector_quantum_limit(L1310) > 1.04          # LIGHTMATTER_2025 top end is 98 % of the limit
     assert abs(materials.physics_germanium_dark_current(1.0, 358.15) - 11.2) < 0.05     # 85 C vs 25 C
     assert abs(materials.physics_germanium_dark_current(1.0, 378.15) - 21.0) < 0.1      # 105 C vs 25 C
     # Colace 2008: x1.6 per 10 C near room temperature with Ea 0.37 eV

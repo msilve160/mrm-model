@@ -1,5 +1,5 @@
 """The registry of runtime values (mrm/sim/state_spec.py) agrees with the code, and the generated variable map
-(docs/VARIABLES.md, docs/variables/data.json, docs/variables/symbols.json; tools/gen_variable_map.py) is current.
+(docs/reference/VARIABLES.md, docs/reference/variables/data.json, docs/reference/variables/symbols.json; tools/gen_variable_map.py) is current.
 
 Each test names what to change when it fails. Regenerate the map with ``.venv/bin/python tools/gen_variable_map.py``.
 """
@@ -223,7 +223,7 @@ def test_output_maps_cover_the_channels_and_truth_fields():
 
 
 def test_kparam_sources_exist_and_cover_plant_build():
-    """pp.* sources are PlantParams fields, cfg.* sources schema keys, unc.* g26 uncertainty entries; every
+    """pp.* sources are PlantParams fields, cfg.* sources schema keys, unc.* lightmatter_2026_eight_ring_transmitter uncertainty entries; every
     pp.<group>.<field> that mrm.plant.bank.engine_records.assembly_engine_records reads directly for a KParams field is among that field's sources."""
     from mrm import params
     from mrm.params import schema
@@ -236,7 +236,7 @@ def test_kparam_sources_exist_and_cover_plant_build():
         groups[f.name] = {g.name for g in dataclasses.fields(cls)} if dataclasses.is_dataclass(cls) else None
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        cfg = params.io_load_device("g26")
+        cfg = params.io_load_device("lightmatter_2026_eight_ring_transmitter")
     for p in state_spec.KPARAMS:
         for s in p.src:
             parts = s.split(".")
@@ -277,30 +277,30 @@ def test_unit_from_name_takes_the_longest_suffix(name, unit):
 
 @pytest.fixture(scope="module")
 def model():
-    """The variable map of g26 as built by tools/gen_variable_map.py."""
-    return _gen().build("g26")
+    """The variable map of lightmatter_2026_eight_ring_transmitter as built by tools/gen_variable_map.py."""
+    return _gen().build("lightmatter_2026_eight_ring_transmitter")
 
 
 def test_variables_md_is_current(model):
     gen = _gen()
-    assert (ROOT / "docs" / "VARIABLES.md").read_text() == gen.render_markdown(model), f"run: {REGEN}"
+    assert (ROOT / "docs/reference/VARIABLES.md").read_text() == gen.render_markdown(model), f"run: {REGEN}"
 
 
 def test_viewer_data_is_current(model):
     gen = _gen()
-    assert (ROOT / "docs" / "variables" / "data.json").read_text() == gen.render_json(model), f"run: {REGEN}"
+    assert (ROOT / "docs/reference/variables/data.json").read_text() == gen.render_json(model), f"run: {REGEN}"
 
 
 def _symbols_json():
-    """(path, parsed content) of docs/variables/symbols.json."""
+    """(path, parsed content) of docs/reference/variables/symbols.json."""
     import json
-    path = ROOT / "docs" / "variables" / "symbols.json"
-    assert path.exists(), f"docs/variables/symbols.json is missing; run: {REGEN}"
+    path = ROOT / "docs/reference/variables/symbols.json"
+    assert path.exists(), f"docs/reference/variables/symbols.json is missing; run: {REGEN}"
     return path, json.loads(path.read_text())
 
 
 def test_box_symbol_svgs_cover_the_map(model):
-    """docs/variables/symbols.json (the typeset symbol of each box) has one SVG for every distinct symbol of the map
+    """docs/reference/variables/symbols.json (the typeset symbol of each box) has one SVG for every distinct symbol of the map
     and no other, made with the MathJax version that tools/katex/package.json pins (no node needed)."""
     gen = _gen()
     _path, js = _symbols_json()
@@ -327,7 +327,7 @@ def test_box_symbol_svgs_are_current(model):
     gen = _gen()
     path, _js = _symbols_json()
     assert path.read_text() == gen.render_symbols_json(gen.render_symbol_svgs(model)), (
-        f"docs/variables/symbols.json differs from a fresh MathJax rendering; run: {REGEN}")
+        f"docs/reference/variables/symbols.json differs from a fresh MathJax rendering; run: {REGEN}")
 
 
 def test_map_is_connected_from_the_constants(model):
@@ -436,9 +436,9 @@ def test_every_symbol_and_formula_renders_in_katex(model):
     r = subprocess.run(["node", str(_KATEX_DIR / "render.js")], input=json.dumps(strings), capture_output=True,
                        text=True, timeout=120, check=True)
     res = json.loads(r.stdout)
-    assert res["version"] == "0.16.11", "tools/katex must pin the KaTeX version that docs/variables/index.html loads"
+    assert res["version"] == "0.16.11", "tools/katex must pin the KaTeX version that docs/reference/variables/index.html loads"
     assert not res["errors"], f"KaTeX cannot render: {res['errors']}"
-    html = (ROOT / "docs" / "variables" / "index.html").read_text()
+    html = (ROOT / "docs/reference/variables/index.html").read_text()
     assert "KaTeX/0.16.11/katex.min.js" in html and "KaTeX/0.16.11/katex.min.css" in html
 
 

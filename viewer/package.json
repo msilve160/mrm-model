@@ -1,0 +1,17 @@
+{
+  "name": "mrm-viewer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser viewer for recorded mrm experiments. No dependencies: npm install is not needed.",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "regen": "node scripts/run-python.mjs generate",
+    "check": "node scripts/run-python.mjs check"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

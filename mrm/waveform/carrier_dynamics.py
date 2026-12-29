@@ -8,7 +8,7 @@
 # Delta moves with carriers (blue) and heat (red), and kappa grows with two-photon and free-carrier absorption.
 # generation, index and loss come from mrm.plant.optical.carriers, so the settled states agree with the control plant.
 # one laser line and one direction are kept, the junction voltage is constant, and one pole stands for the thermal path.
-# see docs/research/08_light_induced_carriers.md for the equations and their sources.
+# see docs/research/08_LIGHT_INDUCED_CARRIERS.md for the equations and their sources.
 from __future__ import annotations
 
 import math

@@ -11,11 +11,11 @@ unitarity and the mirrored ring; the doublet thresholds; the monitor identity, t
 self-heating slope dP_abs/dlambda_res; the bus cascade, the NRZ average and the single-pass bound; the self-heating
 adapter that mrm.plant.selfheat calls; and identical results with numba off.
 
-The reference ring is the one of the compact-model notes (docs/research/03_mrm_compact_models.md, section 1 "Anchor
+The reference ring is the one of the compact-model notes (docs/research/03_MRM_COMPACT_MODELS.md, section 1 "Anchor
 values for the reference ring"): lambda0 = 1310 nm, Q_L = 3500, FSR = 1.8 THz, kappa_e = kappa/2 and kappa_d = 1 %
 of kappa (the add-drop case of those notes). The dB numbers quoted in the tests come from the tables of sections 2.7
 and 2.8 of those notes and from their verification log. "Compact-model notes, section x" below means that file.
-"The design review" below means docs/research/07_design_critique.md.
+"The design review" below means docs/research/07_DESIGN_CRITIQUE.md.
 """
 import math
 import os
@@ -31,7 +31,7 @@ from archive.optics import tcmt as archived_tcmt
 from mrm.plant import optics
 
 C0 = 299_792_458.0          # m/s (exact)
-LAM0 = 1310e-9              # m, G26 printed centre wavelength (the reference ring)
+LAM0 = 1310e-9              # m, LIGHTMATTER_2026 printed centre wavelength (the reference ring)
 W0 = 2 * math.pi * C0 / LAM0  # rad/s, optical angular frequency at LAM0
 FSR = 1.8e12                # Hz, reference-ring FSR (inside window B, 1.72-1.88 THz, the design review's default)
 TRT = 1.0 / FSR             # s, round-trip group delay

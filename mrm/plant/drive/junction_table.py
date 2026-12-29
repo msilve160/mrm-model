@@ -23,7 +23,7 @@ from mrm.plant.drive.registers import (
 
 
 # junction tables
-# Junction table for a full-circumference junction (docs/ARCHITECTURE.md 5.4).
+# Junction table for a full-circumference junction (docs/reference/ARCHITECTURE.md 5.4).
 # v_reverse_v (G,) V, increasing, forward negative - dneff (Bt, G) relative to 0 V - alpha_fca_per_m (Bt, G) 1/m, absolute - capacitance_f_per_m (Bt, G) F/m - r_series_ohm_m (Bt, G) ohm*m.
 # Bt = 1 for one cross-section, or one row per world.
 @dataclass
@@ -211,7 +211,7 @@ def assembly_junction_table_from_ring(
 # the junction table the runtime uses (junction_eval_row), built from PlantParams.junction and optics.
 # build one voltage table per world from its ring parameters.
 # the table holds the carrier-induced index change dneff(V) of the junction, which does not depend on the ring's wavelength.
-# eff_at_0v (a resonance shift per volt, measured on G25) is converted with the bank-mean lambda_res_cold / n_g.
+# eff_at_0v (a resonance shift per volt, measured on LIGHTMATTER_2025) is converted with the bank-mean lambda_res_cold / n_g.
 # so a ring at another line shifts by (lambda/n_g)_ring / (lambda/n_g)_mean x eff_at_0v (about +-0.6 % across a 2.8 THz bank).
 # alpha_fca_per_m (from realize - the ring FCA at the reference bias bias_ref_v) is moved to its 0 V value
 # through the loss law alpha(V) = alpha(0) - (4 pi q/lambda) dneff(V).

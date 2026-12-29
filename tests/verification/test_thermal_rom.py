@@ -5,7 +5,7 @@ Read this first
 mrm/params/extraction/thermal_fem.py solves the heat equation of one ring (FEM), reduces it (rational Krylov, in
 mrm/params/extraction/mor.py) and fits a common-pole Foster sum: residues r_k (K/W) per (source, observer) and time constants
 tau_k (s), for the ring's own sites and as a function of distance for the neighbours. The artefact format is in
-docs/ARCHITECTURE.md, "5.3 Thermal ROM". The tests check the contract shapes, the identities (residues sum to the FEM
+docs/reference/ARCHITECTURE.md, "5.3 Heat response". The tests check the contract shapes, the identities (residues sum to the FEM
 DC gain, reciprocity, monotone collocated steps), the recorded verification numbers (time error < 2 % of DC, < 0.3 dB
 and < 3 deg up to 1 MHz), the mesh convergence and the 8-ring superposition check. Fast tests load the committed
 artefacts in mrm/data/extracted/. Solver re-runs are marked slow.
@@ -227,7 +227,7 @@ def test_reciprocity_recorded(rom):
 
 def test_z_ratio_and_diagnostics(rom):
     """Self-heating per absorbed watt is at least the heater's per watt for an external heater (by reciprocity; the
-    textbook audit, docs/research/06_textbook_audit.md, item H2); rom_dc_scale is reported for every dlambda/dT
+    textbook audit, docs/research/06_TEXTBOOK_AUDIT.md, item H2); rom_dc_scale is reported for every dlambda/dT
     hypothesis."""
     sm = rom["sidecar"]["summary"]
     assert sm["z_ratio_opt_heater"] > 0.95
@@ -249,7 +249,7 @@ def test_uncertainty_stage_recorded(rom):
 
 
 def test_undercut_raises_gain_and_slows():
-    """Literature ordering (the imec rows T1-T3 of the thermal notes, docs/research/04_thermal_and_control.md): an
+    """Literature ordering (the imec rows T1-T3 of the thermal notes, docs/research/04_THERMAL_AND_CONTROL.md): an
     undercut multiplies the heater efficiency and slows the ring."""
     if not all(("silicide_undercut", f) in PRESENT and ("inring_noundercut", f) in PRESENT for f in (160,)):
         pytest.skip("artefacts missing")
@@ -339,7 +339,7 @@ def test_runtime_reader_accepts_artefacts():
 
 def test_val8_sidecar_matches_data():
     """The VAL-8 artefact (the imec thermal replication) has its sidecar with the sha256 of the data file
-    (docs/ARCHITECTURE.md, "5. Artefact formats")."""
+    (docs/reference/ARCHITECTURE.md, "5. Saved solver tables")."""
     p = thermal_fem.OUT_DIR / "thermal_val8_imec.json"
     if not p.exists():
         pytest.skip("thermal_val8_imec.json not produced yet")
@@ -468,15 +468,15 @@ def test_write_artefact_keeps_superposition_keys(tmp_path):
     assert v["superposition_rel_err"] == 0.139 and v["step_max_rel_err"] == 0.001
 
 
-def test_g25_consistency_uses_current_hypotheses(rom):
-    """The g25_consistency diagnostic uses the same dlambda/dT hypotheses as rom_dc_scale (refreshed without a
+def test_lightmatter_2025_consistency_uses_current_hypotheses(rom):
+    """The lightmatter_2025_consistency diagnostic uses the same dlambda/dT hypotheses as rom_dc_scale (refreshed without a
     solver by --stage propagate), and its numbers follow (FSR/P_FSR)/(Z dlambda/dT)."""
-    g = rom["sidecar"].get("stages", {}).get("uncertainty", {}).get("g25_consistency")
+    g = rom["sidecar"].get("stages", {}).get("uncertainty", {}).get("lightmatter_2025_consistency")
     if not g or not g.get("variants"):
-        pytest.skip("no g25_consistency record")
+        pytest.skip("no lightmatter_2025_consistency record")
     hyp = rom["sidecar"]["rom_dc_scale"]["dlambda_dt_hypotheses"]
     assert g["dlambda_dt_hypotheses"] == hyp
-    for v, ref in zip(g["variants"], thermal_fem.physics_g25_rom_dc_scales(g, hyp)):
+    for v, ref in zip(g["variants"], thermal_fem.physics_lightmatter_2025_rom_dc_scales(g, hyp)):
         assert set(v["rom_dc_scale_by_hypothesis"]) == set(hyp)
         for h in hyp:
             assert v["rom_dc_scale_by_hypothesis"][h] == pytest.approx(ref[h], rel=1e-12)

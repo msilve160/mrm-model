@@ -82,12 +82,12 @@ class PyStair:
 # -------------------------------------------------------------------------------------------------------------- helpers
 
 def _setup(B=2, n_ticks=400, lat=0, ovr=(), plant_kw=None, scenario=None, **metrics_kw):
-    """(cfg, ControllerSpec, Plant) of g26 with B sampled worlds that records every Truth field for n_ticks.
+    """(cfg, ControllerSpec, Plant) of lightmatter_2026_eight_ring_transmitter with B sampled worlds that records every Truth field for n_ticks.
     lat: controller latency in ticks; ovr: config overrides; plant_kw: extra Plant arguments; scenario: added to the
     config's scenario; metrics_kw: MetricsSpec options (oracle every 50 ticks)."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        cfg = params.io_load_device("g26", overrides=["sim.reset_ramp_s=2e-4", *ovr])
+        cfg = params.io_load_device("lightmatter_2026_eight_ring_transmitter", overrides=["sim.reset_ramp_s=2e-4", *ovr])
         pp = params.assembly_device_worlds(cfg, B, seeds=7)
     sc = scenario_registry.assembly_scenario_from_config(cfg)
     if scenario is not None:
@@ -145,7 +145,7 @@ def test_open_loop_parity():
 def test_open_loop_raises_when_voltage_heater_has_no_real_power():
     _, _, plant = _setup(B=1, n_ticks=24, ovr=["ring.heater.driver_mode=voltage"])
     plant.assembly_reset_trajectory(protocol="branch_low")
-    # Use a negative TCR here because the nominal G26 heaters all have positive TCR.
+    # Use a negative TCR here because the nominal LIGHTMATTER_2026 heaters all have positive TCR.
     plant.P = plant.P._replace(he_alpha=np.full_like(plant.P.he_alpha, -0.009))
     full_drive = np.full((plant.B, plant.N), plant.P.he_hi, np.int64)
     with pytest.raises(ValueError, match="heater power has no real solution"):
@@ -442,8 +442,8 @@ def _array_refcounts(pl):
     (('ring.optics.backscatter_splitting_ghz=0',), {}),                        # unsplit ideal ring
 ], ids=["airy", "auto", "exact_backscatter", "unsplit"])
 def test_kernel_releases_every_array(ovr, plant_kw):
-    """The tick loop and the hot leaves are compiled without the numba runtime (docs/ENGINE.md, "Runtime-free hot
-    loops"). Such a function must not allocate (numba refuses to compile that) and must not call a function that returns
+    """The tick loop and the hot leaves are compiled without the numba runtime (docs/reference/HOW-A-RUN-WORKS.md, "Changing the
+    physics code"). Such a function must not allocate (numba refuses to compile that) and must not call a function that returns
     an array: it would never release that reference, and the plant's arrays would outlive the Plant. A function with the
     runtime called from it must not create views of its arguments either (measured: numba 0.68 then leaks one reference
     per block). Every KParams / KState array keeps its Python reference count over blocks of ticks: open loop (oracle

@@ -10,9 +10,9 @@ test. These tests check that:
   rectified-sine aggressor, the heater-sweep differences, the BND-1 FSR windows);
 - the tolerance semantics of ``targets_io.validation_score_prediction`` hold on synthetic predictions.
 
-The research reports in docs/research/ are cited by number: report 01 = 01_lightmatter_public.md (the read-off of
-the public Lightmatter data), 04 = 04_thermal_and_control.md, 06 = 06_textbook_audit.md and 07 =
-07_design_critique.md (the validation plan, its section 4). LM26-P, YOLE and the like are source keys of
+The research reports in docs/research/ are cited by number: report 01 = 01_LIGHTMATTER_PUBLIC.md (the read-off of
+the public Lightmatter data), 04 = 04_THERMAL_AND_CONTROL.md, 06 = 06_TEXTBOOK_AUDIT.md and 07 =
+07_DESIGN_CRITIQUE.md (the validation plan, its section 4). LM26-P, YOLE and the like are source keys of
 mrm/params/sources.yaml.
 """
 from __future__ import annotations
@@ -29,7 +29,7 @@ import yaml
 from mrm.validation import targets_io
 
 C0 = 299_792_458.0          # speed of light, m/s (exact, SI definition)
-LAMBDA0_M = 1310e-9         # O-band centre of the G26 grid, m (LM26-P section 2, printed)
+LAMBDA0_M = 1310e-9         # O-band centre of the LIGHTMATTER_2026 grid, m (LM26-P section 2, printed)
 
 
 @pytest.fixture(scope="module")
@@ -202,7 +202,7 @@ def test_cal6_is_15_ghz_per_c_at_1310_nm(by_id):
 
 
 def test_cal13a_rates_follow_from_the_rectified_sine(by_id):
-    """T = Tmax - dT |sin(pi t / P)|: peak |dT/dt| = pi dT / P, mean = 2 dT / P (docs/research/01_lightmatter_public.md,
+    """T = Tmax - dT |sin(pi t / P)|: peak |dT/dt| = pi dT / P, mean = 2 dT / P (docs/research/01_LIGHTMATTER_PUBLIC.md,
     "The 808 degC/s definition", and its verification log item 5)."""
     v = by_id["CAL-13a"].value
     p, d = v["params"], v["derived"]
@@ -225,12 +225,12 @@ def test_heater_sweep_points_are_consistent(by_id):
     assert pos[0] == by_id["CAL-7"].raw["components"]["resonance_0v_nm"]
     assert by_id["CAL-7"].value == pytest.approx(
         by_id["CAL-7"].raw["components"]["operating_line_nm"] - pos[0], abs=0.05)
-    # docs/research/01_lightmatter_public.md 2.2, the 1.5 V trace
+    # docs/research/01_LIGHTMATTER_PUBLIC.md 2.2, the 1.5 V trace
     assert by_id["VAL-1"].value == pytest.approx(1314.89 - pos[0], abs=1e-9)
     assert max(c4.value["x"]) < 1.5
 
 
-def test_notch_points_cover_the_g25_read_off_once(by_id):
+def test_notch_points_cover_the_lightmatter_2025_read_off_once(by_id):
     """CAL-2 (0 to 1.2 V) plus VAL-2 (1.4, 1.5 V) are the 8 notch points of docs/research/01 section 2.2, none
     twice: the top two points are held out, not fitted."""
     pts = dict(zip(by_id["CAL-2"].value["x"], by_id["CAL-2"].value["y"]))
@@ -287,7 +287,7 @@ def test_val8e_t63_point():
     assert t63 == pytest.approx(7.35, abs=0.01)
 
 
-GRID_HZ = 400e9             # G26 per-direction TX grid spacing, Hz (LM26-P section 2, printed)
+GRID_HZ = 400e9             # LIGHTMATTER_2026 per-direction TX grid spacing, Hz (LM26-P section 2, printed)
 N_TX_LINES = 8              # TX lines per direction (LM26-P section 2, printed)
 
 

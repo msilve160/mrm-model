@@ -9,7 +9,7 @@ from pathlib import Path
 from build_excalidraw_atlas import Drawing, curve, linspace, scene
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "docs/diagrams/phase"
+OUT = ROOT / "local/diagrams/phase"
 REFERENCE = OUT / "drawings/00-supplied-ring-reference.excalidraw"
 BOARDS = []
 
@@ -222,7 +222,7 @@ def make_boards():
     b.line(480,900,480,785)
     b.label(1200,300,"separate temperature sensitivities")
     b.label(1200,400,"same multiplier for both data levels")
-    b.label(1200,500,"base G26 coefficients are zero")
+    b.label(1200,500,"base LIGHTMATTER_2026 coefficients are zero")
     for y,absorbed,label in [(990,500,"reference loss"),(1280,770,"illustrative increased loss")]:
         b.label(1220,y-95,label)
         b.shape("rectangle",1200,y,absorbed,100)

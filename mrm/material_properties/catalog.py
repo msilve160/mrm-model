@@ -175,7 +175,7 @@ def packing_material_row(
 
 # the material values used by the plant, evaluated by this module at `lam_m` and `temps_k`.
 # each row — `property, symbol, unit, values (one per temperature, in the display unit), scale (display = SI x scale), function, uncertainty, valid_range, source, provenance`.
-# Used to generate the materials part of docs/PARAMETERS.md (see `material_table_markdown`).
+# Used to generate the materials part of docs/reference/PARAMETER-VALUES.md (see `material_table_markdown`).
 def packing_material_rows(
     lam_m: float = LAM_REF_M,  # lam_m = wavelength (m) - vacuum wavelength used throughout the material table - type float scalar
     temps_k: ArrayLike = (300.0, 375.0),  # temps_k = temperatures (K) - one temperature or a one-dimensional list of table columns, broadcast over the supplied physical conditions - type ArrayLike
@@ -321,7 +321,7 @@ def packing_electrical_material_rows(
             f"{spec['range'][0] * 1e3:g}-{spec['range'][1] * 1e3:g}e-3", "273-400 K",
             scale=1e3, src=spec["source"], prov=spec["provenance"])
     packing_material_row(rows, T, "Ge PD responsivity limit (eta = 1)", "R_max", "A/W", physics_detector_quantum_limit(lam_m),
-        "physics_detector_quantum_limit", "ge_pd_responsivity", "G25 measured 0.88-1.04", "-")
+        "physics_detector_quantum_limit", "ge_pd_responsivity", "LIGHTMATTER_2025 measured 0.88-1.04", "-")
     packing_material_row(rows, T, "Ge PD dark current, ratio to 25 C (Ea 0.37 eV)", "I_d/I_d0", "1", physics_germanium_dark_current(1.0, T),
         "physics_germanium_dark_current", "ge_pd_dark_current", "Ea 0.35-0.38 eV (stress 0.5)", "25-85 C data")
 

@@ -4,8 +4,8 @@ artefacts and the timing rule.
 Read this first
 ---------------
 Most tests start from tests/data/mini.yaml as a dict (``_mini_dict``), break one rule and expect a ConfigError with
-a message that names the problem. The rules come from docs/ARCHITECTURE.md ("1. Units, naming, provenance" and
-"5. Artefact formats") and docs/PARAMETERS_FORMAT.md (the "whole ticks" rule):
+a message that names the problem. The rules come from docs/reference/ARCHITECTURE.md ("1. Units, naming, provenance" and
+"5. Saved solver tables") and docs/how-to/DESCRIBE-A-DEVICE.md (the "whole ticks" rule):
 
 - every leaf carries value, provenance, generation and source, and a preset never holds a bare number;
 - provenance is enforced, and a derived value takes the weakest provenance of its inputs ("printed" is stronger than
@@ -434,11 +434,11 @@ def test_inline_hypothesis_records_its_actual_source(tmp_path):
                                                   "provenance": "solver", "generation": "none", "source": "R06"})
     device["uncertainty"]["group_index"] = {
         "kind": "hypothesis", "choices": {"nominal": {}, "measured": {"ring.optics.n_g": {"value": 4.08}}},
-        "nominal": "nominal", "provenance": "read-off", "generation": "G25", "source": "TEST"}
+        "nominal": "nominal", "provenance": "read-off", "generation": "LIGHTMATTER_2025", "source": "TEST"}
     cfg = io_load_device(device, data_root=tmp_path, alts={"uncertainty.group_index": "measured"})
     selected = cfg.packing_device_tree()["ring"]["optics"]["n_g"]
     assert (selected["value"], selected["provenance"], selected["generation"], selected["source"]) == (
-        4.08, "read-off", "G25", "TEST")
+        4.08, "read-off", "LIGHTMATTER_2025", "TEST")
     assert "selected_alt" not in selected and "artefact" not in selected
 
 
@@ -463,7 +463,7 @@ def test_reselecting_a_named_alternative_preserves_its_original_source():
     """A previous choice's stronger evidence cannot follow the next value into the experiment record."""
     device = _mini_dict()
     device["ring"]["optics"]["n_g"]["alternatives"] = {
-        "optical_measurement": _leaf(4.06, "printed", "G26", "TEST"),
+        "optical_measurement": _leaf(4.06, "printed", "LIGHTMATTER_2026", "TEST"),
         "estimate": {"value": 4.04}}
     device["alts"] = {"ring.optics.n_g": "optical_measurement"}
     cfg = io_load_device(device, alts={"ring.optics.n_g": "estimate"})
@@ -472,8 +472,8 @@ def test_reselecting_a_named_alternative_preserves_its_original_source():
 
 
 def test_missing_explicit_file_cannot_select_a_different_shipped_device(tmp_path):
-    with pytest.raises(ConfigError, match="g26.yaml.*not found"):
-        io_load_device(tmp_path / "g26.yaml")
+    with pytest.raises(ConfigError, match="lightmatter_2026_eight_ring_transmitter.yaml.*not found"):
+        io_load_device(tmp_path / "lightmatter_2026_eight_ring_transmitter.yaml")
 
 
 @pytest.mark.parametrize("contents", ["false", "0", "[]"])

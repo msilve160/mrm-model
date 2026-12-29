@@ -8,8 +8,8 @@
 # terms used throughout the package —
 # world — one sampled device.
 # B worlds run in a batch.
-# g26 — the default eight-ring O-band preset.
-# G25 and G26 name generations.
+# lightmatter_2026_eight_ring_transmitter — the default eight-ring O-band preset.
+# LIGHTMATTER_2025 and LIGHTMATTER_2026 name generations.
 # tick — the integer plant time step, 1 us by default.
 # substep — one thermal and optical update per tick for experiments.
 # edge — a tick when the controller runs.
@@ -32,7 +32,7 @@
 # for the physical signal path, start with control/api.py, plant/optics.py, plant/phase.py, plant/selfheat.py and thermal.py, then sensing.py.
 # sim/kernel_ref.py shows one tick in NumPy.
 # sim/runner.py closes the loop.
-# docs/guide/experiment/main.pdf follows a saved trace back to its inputs.
+# docs/learn/6-A-WORKED-EXPERIMENT.md follows a saved trace back to its inputs.
 from __future__ import annotations
 
 from collections.abc import Callable

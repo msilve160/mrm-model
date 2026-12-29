@@ -9,7 +9,7 @@ from pathlib import Path
 from build_excalidraw_atlas import Drawing, linspace, scene
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "docs/diagrams/eight-ring-system"
+OUT = ROOT / "local/diagrams/eight-ring-system"
 CENTERS = [1150+430*i for i in range(8)]
 LASER_COLORS = ["#2563eb", "#00879a", "#15803d", "#779219", "#af7a00", "#d65a15", "#c02670", "#7c3aed"]
 ELECTRICAL = "#475569"
@@ -76,7 +76,7 @@ def main():
     d=SystemDrawing("eight-ring-system","eight-ring system","","")
     d.elements.clear()
     d.label(100,70,"eight-ring system",56)
-    d.label(100,160,"mrm-model · nominal G26",36)
+    d.label(100,160,"mrm-model · nominal LIGHTMATTER_2026",36)
 
     # controller and the independent diagnostic sink.
     d.shape("rectangle",2200,180,1000,340)["strokeColor"]=ELECTRICAL

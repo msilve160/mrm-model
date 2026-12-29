@@ -7,7 +7,7 @@ or a published number. The second checks the self-consistent solve against a sci
 the public ring response, so a mistake in the solver's own field sums or relaxation shows up. The third runs the
 plant: both engines agree, the warm start holds the lock, the junction photocurrent can feed the monitor, and the
 default device carries no trace of the feature. The time-domain model is checked in test_carrier_dynamics.py, and the
-default device's recorded outputs in tests/golden. Equations and sources: docs/research/08_light_induced_carriers.md.
+default device's recorded outputs in tests/golden. Equations and sources: docs/research/08_LIGHT_INDUCED_CARRIERS.md.
 """
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ def _realize(*ov, B=1):
     """Nominal worlds of the quiet one-ring bank with light-induced carriers on."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        cfg = engine._g26_config(*engine.ONE_RING, *engine.CLEAN, ON, *ov)
+        cfg = engine._lightmatter_2026_config(*engine.ONE_RING, *engine.CLEAN, ON, *ov)
         return params.assembly_device_worlds(cfg, B, uncertainty="nominal", variation="off")
 
 
@@ -288,7 +288,7 @@ def test_default_device_has_no_carriers():
     """The preset ships with the feature off, and the plant then holds a zero carrier state."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        cfg = params.io_load_device("g26")
+        cfg = params.io_load_device("lightmatter_2026_eight_ring_transmitter")
         pp = params.assembly_device_worlds(cfg, 1)
     assert cfg.helper_device_value("fidelity.nonlinear_optics") == "off"
     assert pp.carriers is None and pp.flags.nonlinear_optics == 0
@@ -326,7 +326,7 @@ def test_configuration_errors():
 
 def _steady(*ov, bias=1.05):
     """(plant, survey) of the one-ring bank settled at its own lock code."""
-    cfg = engine._g26_config(*engine.ONE_RING, *engine.CLEAN, *ov)
+    cfg = engine._lightmatter_2026_config(*engine.ONE_RING, *engine.CLEAN, *ov)
     qs, code = engine._lock_code(cfg, bias)
     pl = engine._plant(cfg)
     engine._settle_on_upper_branch(pl, code)
@@ -440,7 +440,7 @@ def test_long_steps_follow_one_microsecond_steps():
     """The auto step policy advances up to 64 ticks at once. Under a slow base-temperature ramp it follows the fixed
     1 us steps with carriers on: detuning within 0.3 pm and photocurrent within 0.1 %."""
     from mrm.scenarios import generators
-    cfg = engine._g26_config(*engine.ONE_RING, *engine.CLEAN, ON, "controller_interface.update_rate_hz=10000.0")
+    cfg = engine._lightmatter_2026_config(*engine.ONE_RING, *engine.CLEAN, ON, "controller_interface.update_rate_hz=10000.0")
     _, code = engine._lock_code(cfg)
     out = {}
     for policy in ("fixed", "auto"):

@@ -1,8 +1,8 @@
 """Run every registered controller closed loop on the real engine and write the controller scorecard.
 
-Read this first. Each controller runs on mrm.sim.runner.physics_run_scenario, g26 nominal world, in two scenarios: a steady lock
+Read this first. Each controller runs on mrm.sim.runner.physics_run_scenario, lightmatter_2026_eight_ring_transmitter nominal world, in two scenarios: a steady lock
 (static, 25 degC) and nearby heater cycle (the slide-10 on-die aggressor, one full period). The results go to
-docs/handoff/controller_scorecard.md and .json (results only, with the conditions; tools/scorecard_compare.py
+docs/results/CONTROLLER-SCORECARD.md and .json (results only, with the conditions; tools/scorecard_compare.py
 compares two scorecards). The asserts only check that each controller really ran closed loop; lock quality is
 recorded, not judged.
 
@@ -15,9 +15,9 @@ Regenerate the scorecard with
 
 Conditions (the same for every controller; they are written into the scorecard):
 
-- g26 preset, nominal world (uncertainty nominal, variation off), seeds 0, B = 1, N = L = 8, dt 1 us, substep policy
+- lightmatter_2026_eight_ring_transmitter preset, nominal world (uncertainty nominal, variation off), seeds 0, B = 1, N = L = 8, dt 1 us, substep policy
   fixed, controller at the preset rate (100 kHz). Controller knowledge: every token any baseline reads
-  (KNOWLEDGE below; g26 itself releases only line_grid and ring_to_line). Bias owners (bias_dither, midranging):
+  (KNOWLEDGE below; lightmatter_2026_eight_ring_transmitter itself releases only line_grid and ring_to_line). Bias owners (bias_dither, midranging):
   ``controller_interface.bind.tx.bias=controller``. wdm_supervisor: ``bind.tx.assignment=controller``.
 - Start. ``warm``: heaters at the steady-state oracle lock codes of each ring (mrm.sim.runner.solver_warm_start_codes) with
   the thermal state settled (Plant.solver_settled_thermal_state, reset protocol branch_high): a steady lock, not a cold-lag start.
@@ -37,7 +37,7 @@ Conditions (the same for every controller; they are written into the scorecard):
   line.
 - nearby heater cycle: mrm.scenarios.library.assembly_nearby_heater_cycle with phase_s = P/2, so t = 0 is the rounded minimum (aggressor
   near zero power, the warm start is honest) and the hot cusp is at t = 65.35 ms; duration one period (130.7 ms).
-  The aggressor power is calibrated by the engine (resonance referencing at ring 0). Two runs: ``a1``, the g26
+  The aggressor power is calibrated by the engine (resonance referencing at ring 0). Two runs: ``a1``, the lightmatter_2026_eight_ring_transmitter
   default site ``aggressor`` (0, -30) um, 55 um from ring 0's monitor PD; and ``monitor_heater_cycle``, the STRESS
   scenario monitor_heater_cycle at the site ``aggressor_pd_adjacent`` (0, 30) um, 5 um from that PD
   (the default until 2026-10-10: the PD dark current runs away; not a realistic layout). Both
@@ -69,7 +69,7 @@ from mrm.sim.metrics import RecordSpec, assembly_record_envelope          # noqa
 
 pytestmark = pytest.mark.slow
 ROOT = Path(__file__).resolve().parents[2]
-OUT = Path(os.environ.get("MRM_SCORECARD_OUT", ROOT / "docs" / "handoff" / "controller_scorecard.md"))
+OUT = Path(os.environ.get("MRM_SCORECARD_OUT", ROOT / "docs/results/CONTROLLER-SCORECARD.md"))
 JSON_OUT = OUT.with_suffix(".json")
 
 #: knowledge tokens released to every controller (each token any baseline reads)
@@ -80,7 +80,7 @@ BIAS = ("controller_interface.bind.tx.bias=controller", "scenario.bias_v=null") 
 ASSIGN = ("controller_interface.bind.tx.assignment=controller",)                    # the controller assigns the lines
 LOCK_PM = 5.0                                # lock window: |e| <= 5 pm counts as locked
 HYST_PM = 1.0                                # hysteresis of the excursion count, pm
-DEC = 10                                     # record decimation, ticks (= the g26 controller period)
+DEC = 10                                     # record decimation, ticks (= the lightmatter_2026_eight_ring_transmitter controller period)
 STEADY_S = float(os.environ.get("MRM_SCORECARD_STEADY_S", 40e-3))           # steady run length, s
 A1_S = float(os.environ.get("MRM_SCORECARD_A1_S", library.HEATER_CYCLE_PERIOD_S))     # nearby heater cycle run length, s (one period)
 SCORE_LAST_S = 10e-3                         # the steady run is scored over its last 10 ms
@@ -112,12 +112,12 @@ CASES: dict[str, tuple[dict, str, tuple, str]] = {
 _RESULTS: dict[str, dict] = {}               # controller name -> scores, filled by the runs, written last
 
 
-def _load_g26(extra=()):
-    """g26 with the KNOWLEDGE tokens released and the override strings ``extra``."""
+def _load_lightmatter_2026(extra=()):
+    """lightmatter_2026_eight_ring_transmitter with the KNOWLEDGE tokens released and the override strings ``extra``."""
     ov = ["controller_interface.knowledge=[" + ",".join(KNOWLEDGE) + "]", *extra]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return params.io_load_device("g26", overrides=ov)
+        return params.io_load_device("lightmatter_2026_eight_ring_transmitter", overrides=ov)
 
 
 #: what each run records, every DEC ticks: detuning (mean and min/max envelope), relOMA and the oracle's, the lines,
@@ -131,7 +131,7 @@ RECORD = [RecordSpec("detuning_m", DEC, "mean"), *assembly_record_envelope("detu
 def _run(name: str, scenario, duration_s: float, extra=()):
     """Run controller ``name`` from its CASES start; returns (runner result, controller)."""
     prm, start, ov, _ = CASES[name]
-    cfg = _load_g26((*ov, *extra))
+    cfg = _load_lightmatter_2026((*ov, *extra))
     ctrl = registry.assembly_controller(name, prm)
     kw = dict(settle=True)
     if start == "warm":
@@ -307,14 +307,14 @@ def _cell(x, f="{:.1f}"):
 
 def _write_scorecard(results: dict) -> str:
     """Write the scorecard Markdown (OUT) and JSON (JSON_OUT) from ``results``; returns the Markdown."""
-    lines = ["# Controller scorecard: every registered controller on the engine (g26 nominal)", "",
+    lines = ["# Controller scorecard: every registered controller on the engine (lightmatter_2026_eight_ring_transmitter nominal)", "",
              "Generated by `tests/validation/test_controllers_on_engine.py` (slow) on "
              f"{time.strftime('%Y-%m-%d %H:%M')}. Results only; the conditions are in that file's docstring and "
              "summarized here. Nothing below is a pass/fail judgement of a controller.", "",
              "## Conditions", "",
-             "- g26 preset, nominal world (uncertainty nominal, variation off), seeds 0, B = 1, N = L = 8, dt = 1 us, "
+             "- lightmatter_2026_eight_ring_transmitter preset, nominal world (uncertainty nominal, variation off), seeds 0, B = 1, N = L = 8, dt = 1 us, "
              "substep policy fixed, controller edges every 10 us (100 kHz), default controller parameters.",
-             "- Knowledge: every token a baseline reads (" + ", ".join(KNOWLEDGE) + "); g26 alone releases only "
+             "- Knowledge: every token a baseline reads (" + ", ".join(KNOWLEDGE) + "); lightmatter_2026_eight_ring_transmitter alone releases only "
              "line_grid and ring_to_line.",
              "- Start `warm`: heaters at the steady-state oracle lock codes (mrm.sim.runner.solver_warm_start_codes), thermal "
              "state settled (Plant.solver_settled_thermal_state, branch_high). Start `cold`: heaters at code 0, lasers on at t = 0, "
@@ -329,7 +329,7 @@ def _write_scorecard(results: dict) -> str:
              "rings included).",
              f"- nearby heater cycle: slide-10 aggressor (rectified sine, 113.6 - 88.5 |sin| degC at ring 0, resonance referencing), "
              f"phase P/2 (t = 0 at the minimum, hot cusp at 65.35 ms), {A1_S * 1e3:.1f} ms. Lock error about the "
-             "steady d_ref, scored from the steady time to lock + 1 ms. `a1` = the g26 default site `aggressor` "
+             "steady d_ref, scored from the steady time to lock + 1 ms. `a1` = the lightmatter_2026_eight_ring_transmitter default site `aggressor` "
              "(0, -30) um, 55 um from ring 0's monitor PD; `monitor_heater_cycle` = the STRESS scenario "
              "monitor_heater_cycle at the site `aggressor_pd_adjacent` (0, 30) um, 5 um from that PD "
              "(the default site until 2026-10-10; not a realistic layout). Both sites are 30 um from ring 0 and the "
@@ -393,7 +393,7 @@ def _write_scorecard(results: dict) -> str:
               "rings 4-7 before 40 ms (rings 0-3 never) and every ring parks at the drop peak (-0.3 to -1.4 pm, "
               "13.0-13.2 dB) by 40 ms (0.4 s run, runs/device-parameter-fix-tests/es_long.log; before the params review of "
               "2026-10-16 it fell 2-4 times per ring and rings 4-6 parked on the cold branch). The drop peak is the "
-              "wrong point for a modulator (docs/research/04_thermal_and_control.md, 'Dither and lock-in'). A ring "
+              "wrong point for a modulator (docs/research/04_THERMAL_AND_CONTROL.md, 'Dither and lock-in'). A ring "
               "that locks late is also counted as drifting while its point still settles (in the scorecard before the "
               "params review: wdm_supervisor ring 2, locked at "
               "26.7 ms, -0.24 pm/ms by a least-squares fit over the last 10 ms, and bitstat_lock ring 5, locked at "
@@ -402,7 +402,7 @@ def _write_scorecard(results: dict) -> str:
               "bias_dither, midranging, es_sine, es_po probes) show as jitter and as 5 pm excursions when their "
               "resonance swing is that large.",
               "- The acquisition controllers without a supervisor (ramp_acquire, acquire_then_lock, bitstat_lock) lock "
-              "each ring on the first line its ramp meets, not on its declared line (g26: the cold resonance sits "
+              "each ring on the first line its ramp meets, not on its declared line (lightmatter_2026_eight_ring_transmitter: the cold resonance sits "
               "~2 FWHM blue of line n+3). Their lock error is about their own lock point, but their OMA penalty is "
               "against the oracle of the DECLARED line, so it is large by construction.",
               "- The lock error is about each ring's own steady operating point, so a side-of-fringe lock and an "
@@ -417,7 +417,7 @@ def _write_scorecard(results: dict) -> str:
               "path. The die temperature sensor (feedforward_pi) sees the same aggressor in both runs: it sits "
               "~1 mm away, where the interim site law is at its long-range floor (1.5 % of Z_heater->ring) for "
               "both sites, so the aggressor alone moves its reading by ~20 K over nearby heater cycle (open loop) in both.",
-              "- Until 2026-10-10 the g26 default site was (0, 30) um (the stress table, unchanged) and this file "
+              "- Until 2026-10-10 the lightmatter_2026_eight_ring_transmitter default site was (0, 30) um (the stress table, unchanged) and this file "
               "ran an `a1_pd_far` case (`ring.thermal.pd_offset_um=[0,-25]`). `a1` now has the same PD-to-site "
               "distances, but that override also put every PD 5 um from its own ring's driver site (driver_offset_um "
               "(0, -30) um, ~4.5 mW of data heat), so the old PD-far PDs ran 8-10 K warmer. The controllers that "
@@ -439,7 +439,7 @@ def _write_scorecard(results: dict) -> str:
 
 
 def test_write_scorecard():
-    """Runs last (definition order): writes docs/handoff/controller_scorecard.md from the runs above."""
+    """Runs last (definition order): writes docs/results/CONTROLLER-SCORECARD.md from the runs above."""
     if not _RESULTS:
         pytest.skip("no controller ran in this session")
     text = _write_scorecard(_RESULTS)

@@ -11,7 +11,7 @@ import numpy as np
 from mrm import materials
 
 
-SCHEMA = "thermal_rom/1"                # format of the ROM artefacts (docs/ARCHITECTURE.md, '5.3 Thermal ROM')
+SCHEMA = "thermal_rom/1"                # format of the ROM artefacts (docs/reference/ARCHITECTURE.md, '5.3 Heat response')
 SCHEMA_VAL8 = "thermal_val8/1"          # format of thermal_val8_imec.json (the VAL-8 replication)
 SOURCES = ("heater", "waveguide_absorption", "junction", "driver", "aggressor")      # heat sources, in artefact order
 OBSERVERS = ("ring_mode_weighted", "heater_resistor", "monitor_pd", "temp_sensor")   # observers, in artefact order
@@ -69,14 +69,14 @@ def _assembly_default_site_offsets(
 # lengths are in um unless a field names another unit.
 # z = 0 is the BOX top and the Si film bottom.
 # ASSUMPTIONS records which dimensions are printed.
-# the heater family is a hypothesis because the G26 heater type is not published.
+# the heater family is a hypothesis because the LIGHTMATTER_2026 heater type is not published.
 # from bottom to top, the stack is Si substrate, BOX, patterned Si film, pre-metal oxide, two effective BEOL levels and passivation.
 # the two BEOL levels represent nine metal levels with anisotropic Cu fill.
 # the cylindrical die has the area of the square die.
 # its edge and top are adiabatic.
 # the bottom either fixes the temperature rise to zero or conducts heat to the sink through h_bottom_w_per_m2_k.
 # the default 775 um substrate represents an un-thinned wafer.
-# the 5 mm die side is the printed 45SPCLO MPW block size, assumed for G25/G26.
+# the 5 mm die side is the printed 45SPCLO MPW block size, assumed for LIGHTMATTER_2025/LIGHTMATTER_2026.
 # the 7.5 um ring radius agrees with Lightmatter's approximate 15 um diameter and the GF PDK ring.
 # film thickness hypotheses are 160 nm (45SPCLO) and 200 nm (SMTAI render).
 # all other assumptions and sweeps remain explicit in the fields and sidecar.
@@ -323,13 +323,13 @@ def assembly_default_config(
 # provenance strings below are stored in sidecars and checked by tests/verification/test_thermal_rom.py.
 # source tags name entries in mrm/params/sources.yaml.
 # preserve their text when editing documentation.
-# the stored reference "01 4.2" means docs/research/01_lightmatter_public.md, section "Public stack data".
-# the stored "hypothesis D21" means the waveguide cross-section choice in docs/research/07_design_critique.md.
+# the stored reference "01 4.2" means docs/research/01_LIGHTMATTER_PUBLIC.md, section "Public stack data".
+# the stored "hypothesis D21" means the waveguide cross-section choice in docs/research/07_DESIGN_CRITIQUE.md.
 ASSUMPTIONS = {
     "radius_um": ("printed", "Lightmatter '~15 um diameter' (HC, LM26-S); GF PDK MRM R = 7.5 um (GF-ECIO)"),
     "film_nm": ("printed", "45SPCLO 160 nm photonics SOI (GF-IMAPS); 200 nm = SMTAI render (hypothesis D21)"),
     "box_um": ("printed", "45SPCLO 2 um BOX (GF-IMAPS)"),
-    "die_side_mm": ("assumed", "5 x 5 mm = 45SPCLO MPW block (Europractice, printed); the G25/G26 die is not printed"),
+    "die_side_mm": ("assumed", "5 x 5 mm = 45SPCLO MPW block (Europractice, printed); the LIGHTMATTER_2025/LIGHTMATTER_2026 die is not printed"),
     "width_nm": ("assumed", "rib width; BU 45CLO ring 410 nm"),
     "slab_nm": ("assumed", "partial-etch depth not public (01 4.2)"),
     "sub_um": ("assumed", "un-thinned 300 mm wafer"),
@@ -348,7 +348,7 @@ ASSUMPTIONS = {
     "metal_gap_um": ("assumed", "metal heater height above the film"),
     "metal_width_um": ("assumed", "metal heater width"),
     "pitch_um": ("assumed", "ring pitch on the TX bus not published (04 open question 2)"),
-    "site_offsets_um": ("assumed", "PD near the drop port, sensor, monolithic driver, aggressor (G26: heater adjacent "
+    "site_offsets_um": ("assumed", "PD near the drop port, sensor, monolithic driver, aggressor (LIGHTMATTER_2026: heater adjacent "
                                    "to the MRM)"),
 }
 

@@ -119,7 +119,7 @@ OPEN_PREFIXES = ("meta.sources", "meta.inventory", "controller.params", "scenari
 # ENUM_ALIASES maps each config path to its old and new enum words.
 # the loader replaces old words before validation, so saved experiments and run directories still load.
 ENUM_ALIASES = {
-    "experiment.kind": {"quasi_static": "locked_steady_state"},   # renamed 2026-10-21 (docs/CHANGELOG.md)
+    "experiment.kind": {"quasi_static": "locked_steady_state"},   # renamed 2026-10-21 (docs/reference/CHANGELOG.md)
 }
 # keys that were deleted or renamed - a file that still uses one gets this message instead of a did-you-mean
 DELETED = {
@@ -463,7 +463,7 @@ PRESET_FIELDS: list[Key] = [
     assembly_physical_field("ring.junction.v_bi_v", doc="built-in voltage", required=True, bounds=(0.0, 2.0)),
     assembly_physical_field("ring.junction.depletion_exponent", doc="m of dlambda = A*((V+Vbi)^m - Vbi^m). Charge control (dlambda ~ "
       "removed charge) gives 1/2 for an abrupt junction and 2/3 for a linearly graded one (docs/research/"
-      "03_mrm_compact_models.md, 'Efficiency against bias: the charge-control form'). An earlier design note used "
+      "03_MRM_COMPACT_MODELS.md, 'Efficiency against bias: the charge-control form'). An earlier design note used "
       "1/3..1/2, the depletion-width exponents. The bounds [1/3, 2/3] cover both: the span "
       "mrm.plant.electrical.assembly_analytic_junction_table accepts",
       required=True, bounds=(1.0 / 3.0, 2.0 / 3.0)),
@@ -536,8 +536,7 @@ PRESET_FIELDS: list[Key] = [
     assembly_setting("ring.monitor.flicker_band_min_hz", "float", "lowest pole of the 1/f noise synthesis (mrm.plant.sensing)",
       default=1e-3),
     assembly_setting("ring.monitor.reference_tap.present", "bool", "reference-tap PD on the bus before the bank; not built in the "
-      "engine yet: true is refused when the plant is built (docs/ENGINE.md, 'Physics to expect, and open items for "
-      "the next stage')", default=False),
+      "engine yet: true is refused when the plant is built (docs/reference/HOW-A-RUN-WORKS.md, 'Features not built yet')", default=False),
     assembly_physical_field("ring.monitor.reference_tap.coupling_frac", doc="bus power fraction tapped to the reference PD",
       required_if=assembly_condition("ring.monitor.reference_tap.present", True), bounds=(0.0, 1.0)),
     assembly_physical_field("ring.monitor.reference_tap.responsivity_a_per_w", doc="reference PD responsivity (absent: the drop PD's)",
@@ -547,7 +546,7 @@ PRESET_FIELDS: list[Key] = [
 
     # ring.bias_dac
     assembly_physical_field("ring.bias_dac.bits", "int", "bias DAC bits", required=True, bounds=(1, 32)),
-    assembly_physical_field("ring.bias_dac.v_min_v", doc="bias range low end (printed G26 axis)", required=True, bounds=(-5.0, 10.0)),
+    assembly_physical_field("ring.bias_dac.v_min_v", doc="bias range low end (printed LIGHTMATTER_2026 axis)", required=True, bounds=(-5.0, 10.0)),
     assembly_physical_field("ring.bias_dac.v_max_v", doc="bias range high end", required=True, bounds=(-5.0, 10.0)),
     assembly_physical_field("ring.bias_dac.update_rate_hz", doc="bias DAC update rate", tick="rate", bounds=(0.0, 1e10)),
     assembly_physical_field("ring.bias_dac.latency_s", doc="bias DAC latency (the only place this delay is stated)", required=True,
@@ -625,7 +624,7 @@ PRESET_FIELDS: list[Key] = [
     # metrics
     assembly_setting("metrics.reloma_definition", "enum", "relOMA definition: oma_over_pin (relOMA = OMA / P_in)",
       enum=("oma_over_pin",), default="oma_over_pin"),
-    assembly_setting("metrics.ber_sample_period_s", "float", "G26 instrument interval", default=2.0),
+    assembly_setting("metrics.ber_sample_period_s", "float", "LIGHTMATTER_2026 instrument interval", default=2.0),
     assembly_setting("metrics.lock_threshold_pm", "float", "lock excursion threshold"),
     assembly_setting("metrics.hysteresis_pm", "float", "excursion hysteresis"),
     assembly_setting("metrics.allowed_assignments", "enum", "which ring-to-line assignments count as correct",
@@ -669,13 +668,13 @@ PRESET_FIELDS: list[Key] = [
       "mrm.sim.experiment.RANKABLE)"),
 
     # datapath
-    assembly_physical_field("datapath.bitrate_gbps", doc="line rate (G26: 50 Gb/s NRZ)", bounds=(0.0, 1000.0)),
+    assembly_physical_field("datapath.bitrate_gbps", doc="line rate (LIGHTMATTER_2026: 50 Gb/s NRZ)", bounds=(0.0, 1000.0)),
     assembly_physical_field("datapath.bitstat_window_bits", "int", "bit-statistics window", bounds=(1, 1 << 20)),
-    assembly_physical_field("datapath.error_count_period_s", doc="error-counter period (G26: 2.0 s)", tick="period", bounds=(0.0, 1e4)),
+    assembly_physical_field("datapath.error_count_period_s", doc="error-counter period (LIGHTMATTER_2026: 2.0 s)", tick="period", bounds=(0.0, 1e4)),
     assembly_physical_field("datapath.error_count_latency_s", doc="error-counter latency (the only place this delay is stated)",
       tick="period", bounds=(0.0, 1e4)),
     assembly_physical_field("datapath.transition_density", doc="mean transition density of the traffic", bounds=(0.0, 1.0)),
-    # BER and bit-statistics hardware - absent -> the module constants of mrm.plant.datapath (G26 worst lane -12.8 dBm OMA at 1e-9, 3 dB link, 16 GHz sampler)
+    # BER and bit-statistics hardware - absent -> the module constants of mrm.plant.datapath (LIGHTMATTER_2026 worst lane -12.8 dBm OMA at 1e-9, 3 dB link, 16 GHz sampler)
     assembly_physical_field("datapath.rx_sensitivity_oma_dbm", doc="receiver OMA sensitivity at datapath.ber_ref, per lane", level="ring",
       bounds=(-40.0, 10.0)),
     assembly_physical_field("datapath.ber_ref", doc="BER at which rx_sensitivity_oma_dbm is quoted", bounds=(1e-30, 0.5)),

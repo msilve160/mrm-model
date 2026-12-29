@@ -3,7 +3,7 @@
 # io_load_device returns Config in the units declared by the preset.
 # assembly_device_worlds resolves the chosen devices and converts their independent and derived quantities to SI.
 # derive gives a nominal single-world view with diagnostics.
-# see docs/PARAMETERS_FORMAT.md.
+# see docs/how-to/DESCRIBE-A-DEVICE.md.
 # units.py parses suffix units.
 # schema.py defines permitted keys, bounds, levels, and fidelity rules.
 # config.py loads YAML inheritance, alternatives, and overrides, then checks schema/provenance.
@@ -14,7 +14,7 @@
 # table.py renders parameter views and serves params CLI commands.
 # example —
 # from mrm import params
-# cfg = params.io_load_device("g26")
+# cfg = params.io_load_device("lightmatter_2026_eight_ring_transmitter")
 # pp = params.assembly_device_worlds(cfg, batch=64, seeds=0)
 # nominal = params.assembly_nominal_diagnostics(cfg)
 # the parameter views expose the rendering functions defined in table.py.

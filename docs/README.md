@@ -1,27 +1,63 @@
-# Run an experiment and read the result
+# Documentation
 
-Start with the nearby-heater experiment. One heater turns on beside a bank of eight rings. The controller reads each ring’s monitor and adjusts its heater. You can follow one ring through the disturbance, then repeat the same setup on eight sampled banks.
+This project simulates a chip that puts data onto light. Eight tiny silicon rings sit beside one waveguide, and each ring switches one laser colour on and off. The rings only work while their temperature is held to a small fraction of a degree, so most of the project is about heat and about the controller that manages it.
 
-| Step | What to look for | Open |
-| --- | --- | --- |
-| 1. Set up the experiment | Choose the bank, starting condition, timeline, controller and score. The nearby-heater file shows all five together. | [Setup guide](../experiments/README.md) · [Nearby-heater YAML](../experiments/nearby-heater-pi.yaml) |
-| 2. Choose how many banks to run | One world is one whole bank. The eight rings interact within it. In the Monte Carlo example, eight sampled banks run the same experiment and a separate nominal bank supplies the replay. | [Monte Carlo YAML](../experiments/nearby-heater-monte-carlo.yaml) · [How the engine runs worlds](ENGINE.md) |
-| 3. Read the result | In the viewer, follow the programmed disturbance, monitor reading, heater command and ring response on one clock. Look at the scoring window and rules to see which targets the controller met. | [Viewer guide](../webviz/README.md) · [How to interpret a result](guide/interpreting-results.md) |
+To install and run a first experiment, see the [project README](../README.md).
 
-For a worked example with numbers, the [drive-pulse walkthrough (PDF)](guide/experiment/main.pdf) follows a two-millisecond loss of modulation through an earlier recording.
+<a id="new-here-read-these-in-order"></a>
 
-## Understand the model
+## Learn the model
 
-| Question | Where to start |
+Six short pages, each building on the one before. You need basic optics: what a waveguide is, and what interference is.
+
+| Page | What it explains |
 | --- | --- |
-| How do the optical, electrical and thermal paths connect? | [Bank diagrams](diagrams/README.md) · [Architecture](ARCHITECTURE.md) |
-| Which values come from measurements, fits, offline solvers or assumptions? | [Model evidence (PDF)](guide/evidence/main.pdf) · [Studies and calibration records](handoff/README.md) |
-| Where does the model agree with hardware, and what still needs a measurement? | [Hardware comparisons](VALIDATION.md) · [Known limitations](KNOWN_ISSUES.md) · [Questions for Lightmatter](QUESTIONS_FOR_LIGHTMATTER.md) |
-| How do I change a device value or look up a recorded quantity? | [Write a preset](PARAMETERS_FORMAT.md) · [G26 values](PARAMETERS.md) · [Available fields](parameter-keys.md) · [Model variables](VARIABLES.md) |
-| What did the thermal-fade controller experiments show? | [Controller results and comparisons](tlc/README.md) |
+| [1. The device](learn/1-THE-DEVICE.md) | What is simulated, and why it is hard to operate |
+| [2. Light in a ring](learn/2-LIGHT-IN-A-RING.md) | How a ring blocks one colour and passes the others |
+| [3. Heat](learn/3-HEAT.md) | Why a warm ring changes colour, and how light heats its own ring |
+| [4. Voltages and sensors](learn/4-VOLTAGES-AND-SENSORS.md) | How data gets in, and what the controller can measure |
+| [5. Keeping a ring locked](learn/5-KEEPING-A-RING-LOCKED.md) | How feedback holds the ring in place, and how it fails |
+| [6. A worked experiment](learn/6-A-WORKED-EXPERIMENT.md) | A real run, number by number |
 
-## Find the implementation
+Unknown words and short codes are in the [glossary](GLOSSARY.md).
 
-- **Inputs and timing.** The device preset supplies physical properties. The scenario sets what changes over time. The runner advances the bank and schedules controller updates. [Device presets](../mrm/params/presets/) · [Disturbances](../mrm/scenarios/library.py) · [Runner](../mrm/sim/runner.py)
-- **Control and scoring.** Select a controller by its registered name. The run saves per-ring scores in `metrics.json` and a summary in `report.txt`. For a Monte Carlo study, the population summary covers the sampled banks. [Controller registry](../mrm/control/registry.py) · [Controller template](../examples/controllers/template_python_controller.py) · [Scoring rules](../mrm/sim/experiments/scoring.py)
-- **Checks and development.** Use the test guide to locate a check and its results. Use the contributor guides when editing code, writing explanations or drawing figures. [Tests](../tests/README.md) · [Tools](../tools/README.md) · [Contributor guides](contributing/README.md) · [Change history](CHANGELOG.md)
+## How-to guides
+
+| Task | Page |
+| --- | --- |
+| Write and run an experiment | [Experiment guide](../experiments/README.md) |
+| Understand the numbers in a result | [Read a result](how-to/READ-A-RESULT.md) |
+| Change a property of the device | [Describe a device](how-to/DESCRIBE-A-DEVICE.md) |
+| Find out where a number came from | [Trace a number](how-to/TRACE-A-NUMBER.md) |
+| Fit the model to measurements again | [Refit a device](how-to/REFIT-A-DEVICE.md) |
+| Repeat an optical or thermal field calculation | [Rerun a solver study](how-to/RERUN-A-SOLVER-STUDY.md) |
+| Estimate how long a run takes | [Estimate run time](how-to/ESTIMATE-RUN-TIME.md) |
+
+## Results
+
+| Question | Page |
+| --- | --- |
+| Does the model match real hardware? | [Comparison with hardware](results/HARDWARE-COMPARISON.md). One of eight reserved measurements matched. |
+| What should I not trust? | [Known limitations](results/KNOWN-LIMITATIONS.md) |
+| Which controller works best? | [Controller comparison](results/CONTROLLER-COMPARISON.md) |
+| Can a controller recover when the light dims? | [Recovery after a loss of light](results/LIGHT-LOSS-RECOVERY.md) |
+
+## Reference
+
+Pages to search, not to read through.
+
+| Reference | Contents |
+| --- | --- |
+| [Architecture](reference/ARCHITECTURE.md) | Units, time scales, file formats and accuracy rules |
+| [How a run works](reference/HOW-A-RUN-WORKS.md) | What the simulation engine does at each step |
+| [Parameter values](reference/PARAMETER-VALUES.md) | Every value of the default device, with its source |
+| [Parameter keys](reference/PARAMETER-KEYS.md) | Every setting a file may contain |
+| [Variables](reference/VARIABLES.md) | Every quantity in the running model, and an [interactive map](reference/variables/README.md) |
+| [Change log](reference/CHANGELOG.md) | Decisions and numerical changes, newest first |
+| [Research notes](research/README.md) | The literature review behind the parameters |
+
+The equations behind each source folder are in that folder's own README, starting from [mrm/](../mrm/README.md).
+
+## Contributing
+
+See the [contributing guide](contributing/README.md) before changing the code or these pages.

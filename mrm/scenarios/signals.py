@@ -43,7 +43,7 @@ _LM_HZ_PER_K = 15.0e9
 # foh_tol - allowed error from a straight line between breaks, in signal units.
 # this is a design choice.
 # path, consumer, doc - display text for the disturbance path, plant reader and signal meaning.
-# webviz writes path and doc into data files.
+# viewer writes path and doc into data files.
 @dataclass(frozen=True)
 class SignalSpec:
     id: int
@@ -84,12 +84,12 @@ SIG_FAULT_DAC_GLITCH_CODES = 16
 SIG_FAULT_CONTROLLER_RESET = 17
 
 # path names the disturbance path, channel or fault.
-# webviz copies this display text into its data files.
+# viewer copies this display text into its data files.
 # keep the stored descriptions stable.
-# see docs/research/07_design_critique.md, "Disturbance paths".
+# see docs/research/07_DESIGN_CRITIQUE.md, "Disturbance paths".
 SIGNALS: tuple[SignalSpec, ...] = (
     SignalSpec(SIG_T_BASE_K, "thermal.t_base_k", "die", "K", 298.15,
-               default_note="assumed 25 degC (lower end of the G26 aggressor and soak labels, LM26-P); presets set "
+               default_note="assumed 25 degC (lower end of the LIGHTMATTER_2026 aggressor and soak labels, LM26-P); presets set "
                             "scenario.ambient_c",
                lo=0.0, slow_eligible=True, rate_to_k_per_s=1.0, foh_tol=1e-3,
                path="Disturbance path 1: package / TEC base temperature (s to h)",

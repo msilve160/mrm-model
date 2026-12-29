@@ -1,4 +1,4 @@
-"""Fit linewidth and heater-dependent extinction against the G25 spectra."""
+"""Fit linewidth and heater-dependent extinction against the LIGHTMATTER_2025 spectra."""
 from __future__ import annotations
 
 from functools import partial
@@ -37,7 +37,7 @@ def physics_instrument_notch_depth(
 
 # the extinction mechanisms of uncertainty.er_mechanism, and the leaf each one frees.
 # dispersion - the leaf declares no range, so 0-4 %/nm are fit bounds only.
-# they are about 3x the femwell coupler slope of 1.3-1.5 %/nm (docs/research/05_tools.md, test t02) - the rib160 artefact gives 0.77 %/nm.
+# they are about 3x the femwell coupler slope of 1.3-1.5 %/nm (docs/research/05_TOOLS.md, test t02) - the rib160 artefact gives 0.77 %/nm.
 # the ~2.9 %/nm estimate of the design critique must not set them - it comes from the 17 dB notch after 13 nm of tuning, which is the held-out 1.5 V point (VAL-2).
 # Without a declared prior the half-prior rule cannot apply.
 ER_MECHANISMS = {
@@ -50,7 +50,7 @@ ER_MECHANISMS = {
     "heater_t_loss": Param("dln_alpha_dt_heater", LEAF_DLN_ALPHA_DT_HEATER, 0.0, 0.005, 0.0016, unit="1/K",
                            prior_source="leaf range [0, 0.005]"),
 }
-# alpha_other (dB/cm) of the two coupling branches at Q_L 3850 in g26 (used as starts)
+# alpha_other (dB/cm) of the two coupling branches at Q_L 3850 in lightmatter_2026_eight_ring_transmitter (used as starts)
 BRANCH_START_ALPHA_OTHER_DB_PER_CM = {"under": 13.35, "over": 4.71}
 # cold coupling ratio x0 that gives the 27.9 dB CAL-2 notch at 0 V on each branch (used as starts) - in the coupled-mode picture the through-port minimum is ((1 - x0) / (1 + x0))^2, about 10^(-2.79) for both values
 _X0_OF_0V_NOTCH = {"under": 0.9225, "over": 1.084}
@@ -238,7 +238,7 @@ def assembly_coupling_er_problems(
                 derived = partial(_assembly_coupling_diagnostics, coupling=coupling)
                 # Include the measurement-floor assumption in the record so equal physical settings remain distinguishable.
                 hyp = f"{regime}/{mech}" + ("/floor" if use_floor else "")
-                # starts - the g26 branch value, and the 27.9 dB notch at 0 V on this branch at Q_L 3700 and 4000
+                # starts - the lightmatter_2026_eight_ring_transmitter branch value, and the 27.9 dB notch at 0 V on this branch at Q_L 3700 and 4000
                 starts = [{}] + [{"q_loaded": q, "alpha_other_abs": _solver_loss_for_coupling_ratio(coupling, q, _X0_OF_0V_NOTCH[regime])}
                                  for q in (3700.0, 4000.0)]
                 probs.append(Problem(group="coupling_er", hypothesis=hyp, params=params, targets=[cal1, cal2],
