@@ -38,6 +38,11 @@ from mrm.plant.drive.junction_response import (
     physics_switching_heat, physics_switching_heat_row,
 )
 
+# Couple the drives of one bank through their shared ground and between neighbouring rings.
+from mrm.plant.drive.electrical_crosstalk import (
+    physics_close_levels_by_neighbour_drive, physics_shared_ground_voltage_drop,
+)
+
 # Prepare per-world and per-ring converter parameters and their hardware timing.
 from mrm.plant.drive.packing import (
     helper_update_period_ticks, helper_whole_delay_ticks, packing_dac_bit_errors, packing_ring_parameters,
@@ -69,6 +74,7 @@ from mrm.plant.drive.operating_point import (
 )
 
 __all__ = [
+    'physics_close_levels_by_neighbour_drive', 'physics_shared_ground_voltage_drop',
     'LAW_VOLTAGE', 'LAW_CURRENT', 'LAW_POWER', 'DRIVER_LAWS', 'LEVELS_CENTERED', 'LEVELS_ONE_SIDED',
     'LEVEL_MODES', 'FLAG_COMPLIANCE', 'FLAG_SUPPLY', 'FLAG_RUNAWAY', 'FLAG_FORWARD_CLIP', 'FLAG_GRID_CLIP',
     'LIGHTMATTER_2026_BIAS_V_MIN', 'LIGHTMATTER_2026_BIAS_V_MAX', 'JUNCTION_GRID_V_MIN', 'JUNCTION_GRID_V_MAX',

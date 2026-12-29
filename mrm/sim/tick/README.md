@@ -59,9 +59,10 @@ One compiled simulation step for one world. Look here for the exact order and eq
 | bias noise | $`V_\mathrm{noise} = \sigma_\mathrm{LSB} \cdot \mathrm{LSB} \cdot z`$, one normal draw $`z`$ per ring, redrawn every `bi_noise_per` ticks and held between |
 | settle target | $`V_t = V_{t0}(n) + V_\mathrm{noise}`$; the scenario bias offset is added after slew and settle |
 | linewidth in wavelength | $`\Delta\lambda = \lambda_l^2 \, \Delta f / c`$ |
-| light-induced carriers | with `fidelity.nonlinear_optics: carriers`, their shift, loss and bias heat $`I V`$ at the ring input powers of the previous step ([carriers.py](../../plant/optical/README.md)) |
+| electrical crosstalk | $`R_g \sum I_H`$ of the previous step comes off the bias, and neighbouring drives close both data levels ([electrical_crosstalk.py](../../plant/drive/README.md)) |
+| light-induced carriers | with `fidelity.nonlinear_optics: carriers`, their densities after the length of the previous step, and their shift, loss and bias heat $`I V`$ at its ring input powers ([carriers.py](../../plant/optical/README.md)) |
 | series resistance | $`R_s = \tfrac{1}{2}(R_{s,0} + R_{s,1})`$ |
-| swing for heat | $`V_\mathrm{hi} - V_\mathrm{lo}`$ after clipping to the junction grid |
+| swing for heat | $`V_\mathrm{hi} - V_\mathrm{lo}`$ after clipping to the junction grid, before the crosstalk closes the levels |
 
 ## charge.py
 

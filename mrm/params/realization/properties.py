@@ -292,6 +292,9 @@ class DatapathParams(_Frozen):
     ber_floor: np.ndarray | None = None              # (B,1)
     bitstat_bw_hz: np.ndarray | None = None          # (B,1)
     bitstat_noise_a_per_rt_hz: np.ndarray | None = None  # (B,1)
+    # electrical crosstalk (0 leaves the rings electrically separate)
+    heater_ground_resistance_ohm: np.ndarray | float = 0.0   # (B,1) ground shared by heater and junction returns
+    neighbour_drive_coupling: np.ndarray | float = 0.0       # (B,1) junction volts per volt of a neighbour's drive
 
 
 # laser lines.

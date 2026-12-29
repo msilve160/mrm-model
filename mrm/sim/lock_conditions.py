@@ -61,6 +61,7 @@ def _helper_broadcast_data_state(
 # add the light-induced carriers to a bank's optical inputs at its latest lock estimate.
 # `ring_input_w` holds the line power that reached each ring in the last pass of the survey.
 # the first pass has no such power, so it starts without carriers and later passes converge on them.
+# the interval is infinite because a survey wants settled carriers.
 # a device without light-induced carriers returns zero heat and leaves its inputs unchanged.
 # axes - N = rings, L = laser lines, S = carrier state rows.
 def physics_add_lock_carriers(
@@ -86,9 +87,62 @@ def physics_add_lock_carriers(
         pp.carriers.packed[b].copy(), rp, np.ascontiguousarray(lam_line_m), np.zeros(lam_line_m.shape[0]), ring_input_w,
         np.ascontiguousarray(ones_density), v_lo, v_hi, shift, optics_outputs["phi0"], optics_outputs["phi1"],
         optics_outputs["a0"], optics_outputs["a1"], optics_outputs["e0"], optics_outputs["e1"], np.zeros_like(ring_input_w),
-        optics_outputs["k2t"], optics_outputs["k2d"], optics_outputs["trt"], pp.optics.backscatter_rb[b].copy(), state)
+        optics_outputs["k2t"], optics_outputs["k2d"], optics_outputs["trt"], pp.optics.backscatter_rb[b].copy(), state, np.inf)
     # the heat of the collected current joins the switching heat of the same junction.
     return state[optics.CARRIER_STATE_ROW_ELECTRICAL_HEAT].copy()
+
+
+# reverse bias of both data levels in a bank survey, with the electrical crosstalk between its rings.
+# the heater return current comes from the latest heater powers, so the bias settles with the heat balance.
+# axes - N = rings.
+def physics_lock_junction_levels(
+    pp: PlantParams,  # pp = parameters (mixed units) - realized data-path and crosstalk parameters - type PlantParams
+    heater_params: HeaterDriverParams,  # heater_params = device (mixed units) - heater resistances of every world - type HeaterDriverParams
+    b: int,  # b = b (1) - world index - type int scalar
+    v_bias: float,  # v_bias = V_bias (V) - bias at the converter output - type float scalar
+    swing_v: NDArray[np.float64],  # swing_v = V_pp (V) - driver swing of each ring - type float64 ndarray, shape (N,)
+    level_mode: int,  # level_mode = mode (1) - centered or one-sided voltage levels - type int scalar
+    driver_enable: NDArray[np.float64],  # driver_enable = e (1) - one where a driver sends data - type float64 ndarray, shape (N,)
+    p_heater_w: NDArray[np.float64],  # p_heater_w = P_H (W) - latest heater powers, negative values carry no current - type float64 ndarray, shape (N,)
+    t_heater_k: NDArray[np.float64],  # t_heater_k = T_heater (K) - latest heater-resistor temperatures - type float64 ndarray, shape (N,)
+) -> tuple[
+    NDArray[np.float64],  # return[0] = V_0 (V) - reverse bias at data level zero - type float64 ndarray, shape (N,)
+    NDArray[np.float64],  # return[1] = V_1 (V) - reverse bias at data level one - type float64 ndarray, shape (N,)
+    NDArray[np.float64],  # return[2] = V_drive (V) - driven swing before neighbour coupling - type float64 ndarray, shape (N,)
+]:
+    from mrm.plant import electrical
+    N = swing_v.shape[0]
+    ground_ohm = float(np.broadcast_to(pp.datapath.heater_ground_resistance_ohm, (pp.batch, 1))[b, 0])
+    coupling = float(np.broadcast_to(pp.datapath.neighbour_drive_coupling, (pp.batch, 1))[b, 0])
+    bias_v = np.full(N, v_bias)
+    # the return current of the whole bank lowers every junction bias.
+    if ground_ohm != 0.0:
+        current_a = np.zeros(N)
+        # I = sqrt(P / R) with the resistance at the heater temperature.
+        for n in range(N):
+            cold_ohm, slope_per_k, reference_k = (
+                _helper_heater_parameter_row(value, b, n)[0]
+                for value in (heater_params.r_cold_ohm, heater_params.tcr_per_k, heater_params.tcr_ref_k))
+            # resistance rises linearly with temperature above its reference.
+            hot_ohm = cold_ohm * (1.0 + slope_per_k * (t_heater_k[n] - reference_k))
+            # joule heating P = I^2 R gives the current of a heater from its power.
+            current_a[n] = np.sqrt(max(p_heater_w[n], 0.0) / hot_ohm)
+        # subtract the shared ground voltage from the reverse bias of every ring.
+        bias_v -= electrical.physics_shared_ground_voltage_drop(current_a, ground_ohm)
+    v_lo, v_hi, flags = np.zeros(N), np.zeros(N), np.zeros(N, np.int8)
+    electrical.physics_binary_voltage_levels_row(bias_v, swing_v, level_mode, electrical.JUNCTION_GRID_V_MIN,
+                                                 electrical.JUNCTION_GRID_V_MAX, v_lo, v_hi, flags)
+    # the driven swing is the difference between the two clipped levels.
+    driven_swing_v = v_hi - v_lo
+    # neighbouring data close both levels, while the driver still switches its full swing.
+    if coupling != 0.0:
+        electrical.physics_close_levels_by_neighbour_drive(
+            driven_swing_v, np.ascontiguousarray(driver_enable, dtype=float), coupling, v_lo, v_hi)
+    return (
+        v_lo,
+        v_hi,
+        driven_swing_v,
+    )
 
 
 # solve a bank's heat balance in its data state at the traffic-on target detuning.
@@ -132,6 +186,7 @@ def _solver_data_state_heat_balance(
     junction_src: NDArray[np.int64],  # junction_src = s_junction (1) - thermal source of each ring's junction, -1 when absent - type int64 ndarray, shape (N,)
     driver_src: NDArray[np.int64],  # driver_src = s_driver (1) - thermal source of each ring's driver, -1 when absent - type int64 ndarray, shape (N,)
     pp: PlantParams,  # pp = parameters (mixed units) - realized optics, thermal, junction, layout, laser and data-path parameters - type PlantParams
+    heater_params: HeaterDriverParams,  # heater_params = device (mixed units) - heater resistances of every world - type HeaterDriverParams
     iterations: int,  # iterations = n_iter (1) - number of optics and heat-balance iterations - type int scalar
 ) -> tuple[
     NDArray[np.float64],  # return[0] = P_abs (W) - absorbed optical power of each ring in the data state - type float64 ndarray, shape (N,)
@@ -143,10 +198,8 @@ def _solver_data_state_heat_balance(
     driver_enable = data_arrays["driver_enable"][b]
     transition_density = data_arrays["transition_density"][b]
     ones_density = data_arrays["ones_density"][b]
-    v_lo, v_hi, nrz_flags = np.zeros(N), np.zeros(N), np.zeros(N, np.int8)
     # apply scaled junction swing.
-    electrical.physics_binary_voltage_levels_row(np.full(N, v_bias), swing_b * data_arrays["swing_scale"][b], level_b,
-                              electrical.JUNCTION_GRID_V_MIN, electrical.JUNCTION_GRID_V_MAX, v_lo, v_hi, nrz_flags)
+    swing_v = np.ascontiguousarray(swing_b * data_arrays["swing_scale"][b])
     # iterate from the supplied temperatures.
     t_ring_k = np.array(t_ring_k, float)
     t_heater_k = np.array(t_heater_k, float)
@@ -164,6 +217,9 @@ def _solver_data_state_heat_balance(
     carrier_state = np.zeros((optics.CARRIER_STATE_ROW_COUNT, N))
     # loss and coupling depend on temperature, so repeat the optics and heat balance.
     for _ in range(iterations):
+        # the junction levels follow the heater currents of the previous pass.
+        v_lo, v_hi, driven_swing_v = physics_lock_junction_levels(
+            pp, heater_params, b, v_bias, swing_v, level_b, driver_enable, p_heater_w, t_heater_k)
         optics_outputs = {k: np.zeros((N, L)) for k in _OPTICS_OUT_KEYS}
         shift, c_junction, r_series, junction_flags = (np.zeros((N, 2)), np.zeros((N, 2)), np.zeros((N, 2)),
                                                        np.zeros(N, np.int8))
@@ -172,6 +228,7 @@ def _solver_data_state_heat_balance(
                                   optics_outputs["a1"], optics_outputs["e0"], optics_outputs["e1"],
                               optics_outputs["k2t"], optics_outputs["k2d"], optics_outputs["trt"], shift,
                                   c_junction, r_series, junction_flags)
+        # the carriers follow the light that reached each ring in the previous pass.
         carrier_heat_w = physics_add_lock_carriers(pp, b, rp, lam_line_m, ring_input_w, ones_density, v_lo, v_hi,
                                                    optics_outputs, shift, carrier_state)
         p_bus_w = p_chip_b.copy()
@@ -211,7 +268,7 @@ def _solver_data_state_heat_balance(
         # compute that state's junction and driver heat.
         electrical.physics_effective_swing_capacitance_row(v_lo, v_hi, v_grid, cap_tab, rp[:, phase.RING_PARAMETER_COLUMN_JUNCTION_FILL_FRACTION],
                                                   rp[:, phase.RING_PARAMETER_COLUMN_ROUND_TRIP_LENGTH], c_swing)
-        electrical.physics_switching_heat_row(c_swing, v_hi - v_lo, bitrate, np.ascontiguousarray(transition_density),
+        electrical.physics_switching_heat_row(c_swing, driven_swing_v, bitrate, np.ascontiguousarray(transition_density),
                                           np.ascontiguousarray(driver_enable), 0.5 * (r_series[:, 0] + r_series[:, 1]),
                                           r_out, p_static, e_tr, 0, p_junction_w, p_driver_w)
         # add the photocurrent heat, which leaves through the same junction source.

@@ -190,6 +190,7 @@ def assembly_engine_records(
         nl_ring=packing_contiguous_kernel_array(
             np.zeros((B, N, optics.CARRIER_COLUMN_COUNT)) if pp.carriers is None else pp.carriers.packed
         ),
+        nl_dt=float(dt),
         z_opt_self=packing_ring_parameter_matrix(thermal.physics_self_heating_dc_gain_k_per_w(sysm), B, N),
         dt_max_k=float(DEFAULT_SH_DT_MAX_K),
         sh_max_iter=selfheat.DEFAULT_MAX_ITER,
@@ -239,6 +240,8 @@ def assembly_engine_records(
         drv_swing=packing_ring_parameter_matrix(np.nan_to_num(np.asarray(pp.datapath.swing_pp_v, float)), B, N),
         drv_level=packing_world_parameter_vector(pp.datapath.level_convention, B, np.int64),
         dp_bitrate=packing_world_parameter_vector(np.nan_to_num(np.asarray(pp.datapath.bitrate_hz, float)), B),
+        xt_ground_r=packing_world_parameter_vector(pp.datapath.heater_ground_resistance_ohm, B),
+        xt_drive_frac=packing_world_parameter_vector(pp.datapath.neighbour_drive_coupling, B),
         drv_r_out=packing_world_parameter_vector(
             np.nan_to_num(np.asarray(pp.datapath.driver_output_resistance_ohm, float)), B
         ),

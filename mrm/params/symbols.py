@@ -30,6 +30,8 @@ SYMBOLS: dict[str, str] = {
     # array, channel plan, laser, path
     "array.n_rings": r"N",
     "array.heater_supply_current_max_a": r"I_{\mathrm{sup,max}}",
+    "array.heater_ground_resistance_ohm": r"R_g",
+    "array.neighbour_drive_coupling": r"c",
     "array.heater_total_power_max_w": r"P_{\mathrm{sup,max}}",
     "channel_plan.center_thz": r"f_{\mathrm{center}}",
     "channel_plan.spacing_ghz": r"\Delta f_{\mathrm{ch}}",
@@ -223,6 +225,8 @@ PLANTPARAMS_SYMBOLS: dict[str, str] = {
     "heater.r_cold_ohm": r"R_{H,0}",
     "heater.r_ref_temp_k": r"T_{H,0}",
     "heater.tcr_per_k": r"\alpha_{\mathrm{TCR}}",
+    "datapath.heater_ground_resistance_ohm": r"R_g",
+    "datapath.neighbour_drive_coupling": r"c",
     "heater.supply_current_max_a": r"I_{\mathrm{sup,max}}",
     "heater.supply_power_max_w": r"P_{\mathrm{sup,max}}",
     # bias DAC

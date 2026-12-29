@@ -223,7 +223,7 @@ PRESET_FIELDS: list[Key] = [
 
     # sim
     assembly_setting("sim.dt_plant_s", "float", "plant tick; every hardware period and latency is a whole number of ticks",
-      required=True, bounds=(1e-8, 1e-4)),
+      required=True, bounds=(1e-11, 1e-4)),
     assembly_setting("sim.substep_policy", "enum", "update heat, optical fields and measurements on every plant tick",
       enum=("fixed",), default="fixed"),
     assembly_setting("sim.min_samples_per_dither_period", "int", "historical dither sampling target saved with the timing inputs; it has no effect on a fixed-tick experiment", default=8),
@@ -576,6 +576,10 @@ PRESET_FIELDS: list[Key] = [
     assembly_physical_field("array.bus_order", "list_int", "order of the rings along the bus (default: identity)", level="global"),
     assembly_physical_field("array.heater_total_power_max_w", doc="die heater power limit", bounds=(0.0, 100.0)),
     assembly_physical_field("array.heater_supply_current_max_a", doc="die heater supply current limit", bounds=(0.0, 100.0)),
+    assembly_physical_field("array.heater_ground_resistance_ohm", doc="ground resistance shared by the heater and junction returns; "
+      "the total heater current through it lowers every junction bias (0 = separate grounds)", bounds=(0.0, 100.0)),
+    assembly_physical_field("array.neighbour_drive_coupling", doc="junction voltage of a ring per volt of an adjacent ring's data drive, "
+      "taken at its worst case (0 = no coupling)", bounds=(0.0, 0.5)),
 
     # controller I/F
     # bind.<channel> - who drives that actuator channel (the port binding) - the controller or the scenario

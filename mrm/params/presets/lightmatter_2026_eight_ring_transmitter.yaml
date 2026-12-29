@@ -95,7 +95,7 @@ meta:
       "slew limit": {status: key, keys: [ring.heater.slew_codes_per_s], reason: "absent = unlimited on purpose (07 P1-11: the 460 codes/ms of the textbook is measured demand, not hardware); the metrics report the demanded peak slew"}
       "supply voltage and ripple": {status: unknown, keys: [ring.heater.driver_compliance_v, array.heater_supply_current_max_a], reason: "supply voltage taken from the GF IO rail (1.8 V printed); ripple is unpublished and not modelled (it would act like DAC noise, filtered by the thermal poles)"}
       "compliance and safety limits": {status: key, keys: [ring.heater.driver_compliance_v, array.heater_total_power_max_w, array.heater_supply_current_max_a]}
-      "electrical crosstalk": {status: excluded, reason: "heater-to-heater supply coupling is modelled only as the array supply limit droop (07 P1-12); no shared-ground or IR-drop model (no data)"}
+      "electrical crosstalk": {status: key, keys: [array.heater_ground_resistance_ohm, array.neighbour_drive_coupling, array.heater_supply_current_max_a]}
       "heater aging/drift": {status: unknown, reason: "no data; heater electromigration is reported for imec W heaters (CO-EM) but nothing for Lightmatter; not modelled"}
       "shutdown/fallback behaviour": {status: key, keys: [scenario.params], reason: "controller behaviour, not plant; fault masks such as controller_reset_at are scenario-bound (07 P1-10)"}
       "whether the command is voltage, current, power or a DAC code": {status: key, keys: [ring.heater.driver_mode, uncertainty.heater.driver_mode]}
@@ -1122,6 +1122,10 @@ array:
   heater_total_power_max_w: {value: 0.2, provenance: assumed, generation: none, source: D07,
                              note: "die heater supply limit; 8 heaters at 25-34 mW each can exceed it (07 P1-12)"}
   heater_supply_current_max_a: {value: 0.15, provenance: assumed, generation: none, source: D07}
+  heater_ground_resistance_ohm: {value: 0.0, provenance: assumed, generation: none, source: MODEL, range: [0.0, 2.0],
+                                 note: "0 = separate heater and junction grounds; no published value. 1 ohm at the 0.15 A supply limit takes 0.15 V of bias"}
+  neighbour_drive_coupling: {value: 0.0, provenance: assumed, generation: none, source: JIA18, range: [0.0, 0.135],
+                             note: "0 = no coupling; the range ends at the -17.4 dB worst case of parallel Mach-Zehnder modulators 200 um apart (JIA18), not a ring measurement"}
 
 datapath:
   bitrate_gbps:

@@ -64,7 +64,7 @@ Each process is handled at the speed that matters for control.
 | Neighbours, chip and package | 0.1 to 10 ms | Slow exponentials |
 | Surroundings and laser drift | seconds to hours | Set by the scenario, and can be compressed in time |
 
-The step is `sim.dt_plant_s`: 1 µs by default, or 0.1 µs. The separate [waveform tools](../../mrm/waveform/README.md) follow light within a single bit.
+The step is `sim.dt_plant_s`: 1 µs by default and as short as 10 ps. Following light-induced carriers in time needs a tick below their lifetime ([note](../research/08_LIGHT_INDUCED_CARRIERS.md)). The separate [waveform tools](../../mrm/waveform/README.md) follow light within a single bit.
 
 ## 4. Sections of a device or experiment file
 

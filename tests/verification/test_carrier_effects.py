@@ -129,11 +129,12 @@ def test_steady_carriers_balance_generation(packed):
     every pair: generated = recombined + collected."""
     f, r_rec = packed[0, cr.CARRIER_COLUMN_JUNCTION_FILL_FRACTION], packed[0, cr.CARRIER_COLUMN_RECOMBINATION_RATE]
     g, r_sw = 1e30, 1.2e11
-    _, _, n_j, n_mean = cr.physics_ring_carrier_response(g, r_sw, packed, 0)
+    _, _, n_j, n_p = cr.physics_ring_carrier_response(g, r_sw, packed, 0, 0.0, 0.0, math.inf)
+    n_mean = f * n_j + (1 - f) * n_p
     assert n_mean * r_rec + f * n_j * r_sw == pytest.approx(g, rel=1e-12)
     # with no collection the whole ring holds G tau
-    _, _, n_j0, n_mean0 = cr.physics_ring_carrier_response(g, 0.0, packed, 0)
-    assert (n_j0, n_mean0) == pytest.approx((g / r_rec, g / r_rec), rel=1e-12)
+    _, _, n_j0, n_p0 = cr.physics_ring_carrier_response(g, 0.0, packed, 0, 0.0, 0.0, math.inf)
+    assert (n_j0, n_p0) == pytest.approx((g / r_rec, g / r_rec), rel=1e-12)
 
 
 # ------------------------------------------------------------------------------------------ the self-consistent solve
@@ -165,7 +166,7 @@ class _OneRing:
         self.phase_of(self.rows, 0, self.lam, shift, 0.0, 1.0, phi, a, e, t, True)
         return float(phi[0, 0]), float(t[0, 0])
 
-    def solve(self, state=None, p_chip=None):
+    def solve(self, state=None, p_chip=None, interval_s=math.inf):
         one = np.ones((1, 1))
         phi = self._optics(self.shift0)[0]
         self.shift = np.full((1, 2), self.shift0)
@@ -177,7 +178,7 @@ class _OneRing:
             self.c, self.rows, self.lam, np.array([self.p_in[0, 0] if p_chip is None else p_chip]), self.p_in,
             np.array([self.ones]), np.array([self.v[0]]), np.array([self.v[1]]), self.shift, self.phi[0], self.phi[1],
             self.a[0], self.a[1], self.eta[0], self.eta[1], 0 * one, self.k2[0] * one, self.k2[1] * one,
-            self.trt * one, np.zeros((1, 1), complex), self.state)
+            self.trt * one, np.zeros((1, 1), complex), self.state, interval_s)
         return self.state[:, 0]
 
     def independent(self, g_guess):

@@ -35,6 +35,7 @@ from mrm.sim.tick.layout import (
     RF_D2P,
     RF_DPDT,
     RF_EN,
+    RF_HE_I,
     RF_PD,
     RF_PJ,
     RF_PMAX,
@@ -125,7 +126,8 @@ def physics_prepare_ring_drive(
     psi: NDArray[np.float64],  # psi = psi (rad) - coupler phase - type float64 ndarray, shape (N, L)
     rbk: NDArray[np.complex128],  # rbk = r_b (1) - complex round-trip backscatter by ring and resonance order - type complex128 ndarray, shape (N, E)
     ring_input_w: NDArray[np.float64],  # ring_input_w = P_in (W) - line power recorded at each ring input at the end of the last interval - type float64 ndarray, shape (N, L)
-    carriers: NDArray[np.float64],  # carriers = X_c (mixed units) - light-induced carrier state of this world - type float64 ndarray, shape (9, N)
+    carriers: NDArray[np.float64],  # carriers = X_c (mixed units) - light-induced carrier state of this world - type float64 ndarray, shape (11, N)
+    elapsed_ticks: int,  # elapsed_ticks = h (ticks) - length of the previous step - type int
     ring_len_m: NDArray[np.float64],  # ring_len_m = ring_len_m (m) - ring circumference - type float64 ndarray, shape (R,)
 ) -> None:  # return = None (1) - writes the settled drive, optical coefficients and heat inputs in place - type None
     # 7. [bias] bias DAC path, as mrm.plant.electrical.physics_bias_tick_row - the command is the scenario's
@@ -223,6 +225,15 @@ def physics_prepare_ring_drive(
         ring_float[RF_BI_VAVG, n] = ring_float[RF_BI_VAVG, n] + off
         # add the same external bias to the settled endpoint voltage.
         ring_float[RF_BI_VEND, n] = ring_float[RF_BI_YO, n] + off
+    # heater return current through a shared ground takes bias from every junction, using the last solved currents.
+    if P.xt_ground_r[b] != 0.0:
+        ground_drop_v = electrical.physics_shared_ground_voltage_drop(ring_float[RF_HE_I], P.xt_ground_r[b])
+        # the ground is common, so every ring loses the same voltage.
+        for n in range(n_r):
+            # subtract the ground voltage from the interval-average reverse bias.
+            ring_float[RF_BI_VAVG, n] -= ground_drop_v
+            # the end-of-tick bias falls by the same voltage.
+            ring_float[RF_BI_VEND, n] -= ground_drop_v
     # 8. [nrz] NRZ levels - level 1 is the higher reverse voltage (the integrator assumption)
     for n in range(n_r):
         ring_int8[R8_LFLAGS, n] = 0
@@ -236,6 +247,15 @@ def physics_prepare_ring_drive(
         ring_float[RF_V_HI],
         ring_int8[R8_LFLAGS],
     )
+    # keep the driven swing after clipping, because it sets the switching heat and the coupling to other rings.
+    for n in range(n_r):
+        # the driven swing is the difference between the two modeled data levels.
+        ring_float[RF_SWING_V, n] = ring_float[RF_V_HI, n] - ring_float[RF_V_LO, n]
+    # the data of neighbouring rings disturb both levels of this one.
+    if P.xt_drive_frac[b] != 0.0:
+        electrical.physics_close_levels_by_neighbour_drive(
+            ring_float[RF_SWING_V], ring_float[RF_EN], P.xt_drive_frac[b], ring_float[RF_V_LO], ring_float[RF_V_HI]
+        )
     # 9. [optics_in] optics inputs at the previous ring temperature, written straight into the self-heating rows
     for n in range(n_r):
         ring_int8[R8_JFLAGS, n] = 0
@@ -281,6 +301,8 @@ def physics_prepare_ring_drive(
                 )
     # 9. [optics_in] add the shift and loss of the carriers that the circulating light creates
     if P.nl_on != 0:
+        # the carriers evolve for the length of the previous step in seconds.
+        interval_s = P.nl_dt * elapsed_ticks
         optics.solver_ring_carriers(
             P.nl_ring[b],
             ring_phase,
@@ -303,6 +325,7 @@ def physics_prepare_ring_drive(
             trt,
             rbk,
             carriers,
+            interval_s,
         )
     # supply the optical bus with the incident power of each laser line.
     for l in range(n_l):
@@ -340,10 +363,6 @@ def physics_prepare_ring_drive(
         packed_f, packed_i, P.dt_max_k, ring_float[RF_PMAX], ring_float[RF_D2P], ring_float[RF_DPDT]
     )
     # 10. [activity] data-activity heat of the junction and the driver
-    # use the actual swing after clipping when calculating capacitive switching power.
-    for n in range(n_r):
-        # the available voltage swing is the difference between the two modeled data levels.
-        ring_float[RF_SWING_V, n] = ring_float[RF_V_HI, n] - ring_float[RF_V_LO, n]
     # charge, voltage swing and transition rate set the electrical power dissipated by switching.
     electrical.physics_switching_heat_row(
         ring_float[RF_CJ],

@@ -75,6 +75,8 @@ KPARAM_GROUPS = (
           "coefficient, mode area, index weight, recombination rate, sweep distance, mobility, saturation velocity, pair-creating loss, "
           "built-in voltage, junction fill, plasma-dispersion fit).", "SI", "(B, N, 18)", "pp.carriers.packed",
           note="Zeros when nl_on is 0."),
+        assembly_kernel_parameter("nl_dt", "Time that one tick gives the carriers to change.", "s", "()", "pp.timing.dt_s",
+          note="Infinite while Plant.solver_settled_thermal_state looks for the steady state.", sym=r"h"),
         assembly_kernel_parameter("z_opt_self", "DC self-heating impedance: ring temperature rise per absorbed watt.", "K/W", "(B, N)",
           "pp.thermal.system", note="thermal.physics_self_heating_dc_gain_k_per_w(ThermalSystem).", sym=r"R_{\mathrm{th,opt}}"),
         assembly_kernel_parameter("dt_max_k", "|T - T_ref| that the self-heating bounds cover.", "K", "()", "plant.DEFAULT_SH_DT_MAX_K"),
@@ -154,6 +156,10 @@ KPARAM_GROUPS = (
           sym=r"E_{\mathrm{tr}}"),
     )),
     ParamGroup("bias", "Bias DAC", (
+        assembly_kernel_parameter("xt_ground_r", "Ground resistance shared by the heater and junction returns (0: none).", "ohm", "(B,)",
+          "pp.datapath.heater_ground_resistance_ohm", sym=r"R_g"),
+        assembly_kernel_parameter("xt_drive_frac", "Junction voltage of a ring per volt of a neighbour's drive (0: none).", "1", "(B,)",
+          "pp.datapath.neighbour_drive_coupling", sym=r"c"),
         assembly_kernel_parameter("bi_bits", "Bias DAC bits.", "count", "()", "pp.bias_dac.bits"),
         assembly_kernel_parameter("bi_bit_err", "Per-bit errors of the bias DAC (zeros: the bias DAC is ideal).", "LSB", "(B, N, bits)",
           "pp.bias_dac.bits"),

@@ -211,6 +211,8 @@ Search for the quantity or setting you want to change. Physical fields carry the
 | `array.bus_order` | list_int | global |  |  | order of the rings along the bus (default: identity) |
 | `array.heater_total_power_max_w` | float | die | w |  | die heater power limit |
 | `array.heater_supply_current_max_a` | float | die | a |  | die heater supply current limit |
+| `array.heater_ground_resistance_ohm` | float | die | ohm |  | ground resistance shared by the heater and junction returns; the total heater current through it lowers every junction bias (0 = separate grounds) |
+| `array.neighbour_drive_coupling` | float | die |  |  | junction voltage of a ring per volt of an adjacent ring's data drive, taken at its worst case (0 = no coupling) |
 | `controller_interface.update_rate_hz` | float |  | hz | setting; whole ticks (rate) | controller rate (a whole number of ticks) |
 | `controller_interface.bind.tx.heater` | enum |  |  | setting; enum: controller; default controller | who drives tx.heater |
 | `controller_interface.bind.tx.bias` | enum |  |  | setting; enum: scenario, controller; default scenario | who drives tx.bias |

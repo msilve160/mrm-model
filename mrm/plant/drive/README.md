@@ -13,6 +13,7 @@ The heater and bias digital-to-analog converters (DACs), the voltage-dependent r
 | [heater.py](heater.py) | `HeaterDriverParams` and `HeaterBank`: build the parameters and hold the state around the heater tick |
 | [bias_step.py](bias_step.py) | one bias converter tick, with held DAC noise and an additive offset |
 | [bias.py](bias.py) | `BiasDacParams` and `BiasBank`: build the parameters and hold the state around the bias tick |
+| [electrical_crosstalk.py](electrical_crosstalk.py) | bias lost to heater current in a shared ground, and data levels closed by the neighbouring drivers |
 | [junction_table.py](junction_table.py) | `JunctionTable` and the analytic depletion table built from ring or plant parameters |
 | [junction_response.py](junction_response.py) | data levels, table lookup scaled to the ring, swing capacitance, switching heat |
 | [operating_point.py](operating_point.py) | static studies: steady heater balance, loop gain, DAC transfer curves, data heat at given operating points |
@@ -154,3 +155,12 @@ Table lookups are linear between grid points. Outside the grid the end value is 
 | `physics_dac_bit_weight_errors` | bit errors from standard normal draws z: $`\epsilon_i = z_i\, \sigma_\mathrm{DNL} \sqrt{2^i / (2^n - 1)}`$ |
 | `physics_dac_transfer_curve` | $`u(c)`$ for every code, $`\mathrm{INL}(c) = u(c)(2^n - 1) - c`$, and the differential nonlinearity (DNL) as the step between neighbouring codes minus 1, all in least significant bits (LSB) |
 | `physics_data_heat_at_operating_points` | broadcasts inputs and calls `physics_switching_heat_row` |
+
+## electrical_crosstalk.py
+
+Off by default. Sources and sizes are in [09_ELECTRICAL_CROSSTALK.md](../../../docs/research/09_ELECTRICAL_CROSSTALK.md).
+
+| Function | What it computes |
+| --- | --- |
+| `physics_shared_ground_voltage_drop` | $`V_\mathrm{drop} = R_g \sum_n I_{H,n}`$, taken from the reverse bias of every ring |
+| `physics_close_levels_by_neighbour_drive` | $`V_0 + \delta`$ and $`V_1 - \delta`$ with $`\delta = \min(\tfrac{c}{2} \sum_{m = n \pm 1} e_m V_{\mathrm{pp},m},\ \tfrac{1}{2} V_{\mathrm{pp},n})`$ and $`e_m`$ one while driver m is on |

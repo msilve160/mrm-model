@@ -17,6 +17,7 @@ from mrm.sim.lock_conditions import (
     _helper_broadcast_data_state,
     _physics_heater_drive,
     _solver_data_state_heat_balance,
+    physics_lock_junction_levels,
     _solver_heater_code_for_power,
 )
 from mrm.sim.run_inputs import (
@@ -170,8 +171,8 @@ def solver_locked_steady_state(
     p_chip_w = (np.asarray(plant_params.laser.power_w, float) * np.asarray(plant_params.laser.input_transmission,
         float).reshape(-1, 1)
                 if p_in_w is None else np.broadcast_to(np.asarray(p_in_w, float), (B, L)).copy())
-    # carriers follow the lock point found in each pass, so give them a few more passes to settle.
-    if plant_params.carriers is not None:
+    # carriers and the shared-ground bias drop follow the point found in each pass, so give them a few more passes to settle.
+    if plant_params.carriers is not None or np.any(plant_params.datapath.heater_ground_resistance_ohm):
         iterations = max(int(iterations), 10)
     bus_t2 = phase.physics_bus_segment_power_transmission(plant_params)              # (B, N) bus segment before each ring
     swing_pp_v = np.nan_to_num(np.asarray(plant_params.datapath.swing_pp_v, float)) * np.ones((B, N))
@@ -222,13 +223,13 @@ def solver_locked_steady_state(
             # each world solves its own bank at this ambient and bias.
             for b in range(B):
                 rp, v_grid, dneff_tab, alpha_tab, cap_tab, rs_tab = phase_rows[b]
-                # junction voltage of the low and high NRZ level (V), and their clip flags
-                v_lo, v_hi, nrz_flags = np.zeros(N), np.zeros(N), np.zeros(N, np.int8)
-                electrical.physics_binary_voltage_levels_row(np.full(N, v_bias), swing_pp_v[b], int(level_convention[b]),
-                                          electrical.JUNCTION_GRID_V_MIN, electrical.JUNCTION_GRID_V_MAX, v_lo, v_hi,
-                                          nrz_flags)
+                # junction voltage of the low and high NRZ level (V), and the swing that each driver delivers
+                # the heaters are still off here, so no return current lowers the bias.
                 t_ring_k = np.full(N, t_amb_k)
                 t_heater_k = np.full(N, t_amb_k)
+                v_lo, v_hi, driven_swing_v = physics_lock_junction_levels(
+                    plant_params, heater_params, b, v_bias, swing_pp_v[b], int(level_convention[b]), np.ones(N),
+                    np.zeros(N), t_heater_k)
                 # the heater-up order of every ring - the order whose resonance sits blue of (or on) its line at code_min, the first order that a heater-up acquisition reaches.
                 # it is kept for every iteration.
                 # opt[key] (N, L) - the optics of every ring at every line (_OPTICS_OUT_KEYS).
@@ -286,6 +287,7 @@ def solver_locked_steady_state(
                     reloma = np.zeros(N)                     # oracle relOMA over the stable points (linear)
                     reloma_unrestricted = np.zeros(N)                 # ... over every point
                     p_abs_w = np.zeros(N)
+                    p_heater_w = np.zeros(N)
                     # light-induced carriers start from zero and use the ring input powers of the previous pass.
                     ring_input_w = np.zeros((N, L))
                     carrier_state = np.zeros((optics.CARRIER_STATE_ROW_COUNT, N))
@@ -293,6 +295,9 @@ def solver_locked_steady_state(
                     phi_lock = np.zeros(N)                   # ... of the last iteration (the target of det_m)
                     # repeat the scan and heat balance `iterations` times because loss and coupling depend on temperature.
                     for _ in range(max(1, int(iterations))):
+                        v_lo, v_hi, driven_swing_v = physics_lock_junction_levels(
+                            plant_params, heater_params, b, v_bias, swing_pp_v[b], int(level_convention[b]),
+                            np.ones(N), p_heater_w, t_heater_k)
                         optics_outputs = {k: np.zeros((N, L)) for k in _OPTICS_OUT_KEYS}
                         shift, c_junction, r_series, junction_flags = (np.zeros((N, 2)), np.zeros((N, 2)),
                                                                        np.zeros((N, 2)), np.zeros(N, np.int8))
@@ -397,7 +402,7 @@ def solver_locked_steady_state(
                         electrical.physics_effective_swing_capacitance_row(v_lo, v_hi, v_grid, cap_tab, rp[:, phase.RING_PARAMETER_COLUMN_JUNCTION_FILL_FRACTION],
                                                                   rp[:, phase.RING_PARAMETER_COLUMN_ROUND_TRIP_LENGTH], c_swing)
                         electrical.physics_switching_heat_row(
-                            c_swing, v_hi - v_lo, float(np.nan_to_num(plant_params.datapath.bitrate_hz[b, 0])),
+                            c_swing, driven_swing_v, float(np.nan_to_num(plant_params.datapath.bitrate_hz[b, 0])),
                             np.full(N, float(np.nan_to_num(plant_params.datapath.transition_density[b, 0], nan=0.5))),
                             np.ones(N), r_series_mean,
                             np.nan_to_num(np.asarray(plant_params.datapath.driver_output_resistance_ohm[b])),
@@ -435,7 +440,8 @@ def solver_locked_steady_state(
                                 t_heater_k, det_m,
                             phi_lock, m_up, bus_order, ring_to_line, bus_t2[b], p_chip_w[b], ring_fn,
                             functools.partial(_helper_ring_backscatter, backscatter_rb, b), thermal_system, dc_gain[b if dc_gain.shape[0] > 1 else 0],
-                            ring_obs, heater_obs, junction_src, driver_src, plant_params, max(1, int(iterations)))
+                            ring_obs, heater_obs, junction_src, driver_src, plant_params, heater_params,
+                            max(1, int(iterations)))
                     # negative required heater power gives no code and sets hop risk.
                     negative = p_heater_w < 0
                     # retain the original hop-risk mask separately from the final hopped-ring mask.

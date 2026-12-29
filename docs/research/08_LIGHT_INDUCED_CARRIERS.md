@@ -61,7 +61,7 @@ P_\mathrm{heat} = \eta\alpha_i\text{-part} + (\alpha_\mathrm{TPA} + \alpha_\math
 
 Setting `ring.monitor.source: junction_photocurrent` feeds $`I`$ to the monitor chain in place of the drop photodiode current.
 
-**Time-domain ring.** Self-oscillation needs the photon, carrier and thermal time constants together, which the 1 µs plant tick cannot hold. `mrm/waveform/carrier_dynamics.py` solves
+**Time-domain ring.** The plant assumes that light follows the carriers at once. `mrm/waveform/carrier_dynamics.py` drops that assumption for one ring and checks the plant's self-oscillation. It solves
 
 ```math
 \frac{da}{dt} = -\left(i\Delta + \tfrac{\kappa}{2}\right)a - i\sqrt{\kappa_e P_\mathrm{in}}, \qquad
@@ -89,17 +89,35 @@ The pair-creating loss $`\alpha_\mathrm{pg}`$ is the least certain input. Yu et 
 
 ## Numerical method
 
-- **In the plant tick** ([carriers.py](../../mrm/plant/optical/carriers.py)). The slowest carrier rate is a thousand times faster than the 1 µs tick at a 1 ns lifetime, so carriers are settled in every tick. Their shift changes the light that makes them, so $`G`$ and $`\alpha_\mathrm{TPA}`$ are solved together by a damped secant iteration to a relative change of $`10^{-9}`$. A solve that runs out of passes is counted in the run diagnostics as `carriers_not_converged`. The start point is the last tick's state, so a ring stays on its branch. Powers are averaged over the two data levels because carriers and heat integrate over many bits. The ring input power is the one recorded in the previous tick, the same lag the plant uses between rings.
-- **In the warm start.** The lock survey calls the same solver, so a run starts at a code that already includes the carriers.
+- **In the plant tick** ([carriers.py](../../mrm/plant/optical/carriers.py)). Each tick advances both densities by the exact solution of the carrier balance at constant $`G`$ and rate $`r`$ (recombination plus sweep-out):
+
+```math
+N(t + h) = N(t)\,e^{-rh} + \frac{G}{r}\left(1 - e^{-rh}\right)
+```
+
+  At the default 1 µs tick and a 1 ns lifetime the exponential is zero and the carriers are settled in every tick. With a tick shorter than the lifetime the same line follows them in time. Their shift changes the light that makes them, so $`G`$ and $`\alpha_\mathrm{TPA}`$ are solved together by a damped secant iteration to a relative change of $`10^{-9}`$. A solve that runs out of passes is counted in the run diagnostics as `carriers_not_converged`. The start point is the last tick's state, so a ring stays on its branch. Powers are averaged over the two data levels because carriers and heat integrate over many bits. The ring input power is the one recorded in the previous tick, the same lag the plant uses between rings.
+- **In the warm start.** The lock survey calls the same solver with an infinite interval, so a run starts at a code that already includes the carriers.
 - **In the time domain** ([carrier_dynamics.py](../../mrm/waveform/carrier_dynamics.py)). Settled states come from a scan over stored energy, where the needed input power is an explicit function even in a bistable ring. The eigenvalues of the linearized equations name each state stable, a saddle or oscillating. A stiff solver (LSODA) integrates the motion.
 
 ## Self-oscillation
 
 The nominal modulator does not oscillate at any scanned cold detuning (60 half linewidths), at 2.5 or 8 mW on the bus, with a lifetime up to 10 ns, or with the bias removed. Its photons leave too quickly for the carrier shift to compete with the linewidth. The same equations do pulse for a passive ring with a loaded Q of 30 000 and a 10 ns lifetime (period 0.17 µs at 1 mW) and with a Q of 100 000 and 1 ns (0.20 µs). Collecting the carriers at 1.05 V stops the first of these.
 
+The main simulator shows the same pulsing once `sim.dt_plant_s` is short enough, down to 10 ps. The test ring has a Q of 30 000, a 10 ns lifetime, one 1 µs thermal pole and 1 mW on the bus. The time-domain model gives a period of 0.404 µs and a temperature swing of 0.672 K.
+
+| Plant tick | Period | Temperature swing |
+| ---: | ---: | ---: |
+| 1 µs | no pulsing | - |
+| 10 ns | 0.345 µs | 0.627 K |
+| 1 ns | 0.397 µs | 0.664 K |
+| 0.2 ns | 0.401 µs | 0.669 K |
+
+So use a tick of about a tenth of the carrier lifetime or less. The default 1 µs tick cannot show the pulsing: the ring drops to its cold state instead. The nominal modulator followed at 1 ns for 10 µs stays at its lock.
+
 ## Limits
 
-- Carriers are settled in each tick. With lifetimes above about 100 ns this no longer holds, and the preset range ends at 10 ns.
+- Pulsing needs a tick well below the carrier lifetime. A run at the default 1 µs tick gives no warning that a high-Q ring would pulse. Check such a ring with `carrier_dynamics.py` or a fine tick.
+- Light follows the carriers at once in the plant. This holds while photons leave much faster than carriers do. At a Q of 30 000 that is 21 ps against 10 ns.
 - Both data levels see the same carrier density.
 - Kerr shift, avalanche gain, carrier diffusion and the voltage drop of the photocurrent across the series resistance are left out. The Kerr shift is below 2 pm at 9 dBm on the bus (`test_nonlinear_bounds`).
 - The oracle's detuning scan holds the carriers at their value for the present detuning.

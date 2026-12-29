@@ -58,4 +58,6 @@ def _assembly_data_path(
         ber_floor=inputs.packing_field("datapath.ber_floor", B1, np.nan, datapath_default),
         bitstat_bw_hz=inputs.packing_field("datapath.bitstat_bw_ghz", B1, np.nan, datapath_default),
         bitstat_noise_a_per_rt_hz=inputs.packing_field("datapath.bitstat_noise_pa_per_rt_hz", B1, np.nan,
-                                                   "nan (the monitor TIA density)"))
+                                                   "nan (the monitor TIA density)"),
+        heater_ground_resistance_ohm=inputs.packing_field("array.heater_ground_resistance_ohm", B1, 0.0),
+        neighbour_drive_coupling=inputs.packing_field("array.neighbour_drive_coupling", B1, 0.0))

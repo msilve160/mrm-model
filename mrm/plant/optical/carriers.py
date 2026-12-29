@@ -43,7 +43,9 @@ CARRIER_STATE_ROW_PHOTOCURRENT = 5          # collected junction current, A
 CARRIER_STATE_ROW_ELECTRICAL_HEAT = 6       # sum of junction current times reverse voltage, W
 CARRIER_STATE_ROW_RESIDUAL = 7              # relative change left in G and alpha_TPA, 1
 CARRIER_STATE_ROW_FAILED_SOLVES = 8         # solves since the last reset that ran out of passes, 1
-CARRIER_STATE_ROW_COUNT = 9
+CARRIER_STATE_ROW_JUNCTION_DENSITY = 9      # carrier pairs under the junction at the end of the interval, 1/m^3
+CARRIER_STATE_ROW_PASSIVE_DENSITY = 10      # carrier pairs in the rest of the ring at the end of the interval, 1/m^3
+CARRIER_STATE_ROW_COUNT = 11
 
 # stop when another pass would change generation and two-photon loss by less than this fraction.
 # a carrier shift of a few picometres is then settled to about 1e-9 pm.
@@ -115,6 +117,24 @@ def physics_excess_carrier_index_and_loss(
     )
 
 
+# pair density after an interval of constant generation and loss rate.
+# dN/dt = G - r N has the exact solution N = N_0 exp(-r h) + (G / r)(1 - exp(-r h)).
+# a long interval gives the settled density G / r, and a zero interval returns N_0.
+@njit(cache=True, _nrt=False)
+def physics_carrier_density_after_interval(
+    start_density_per_m3: float,  # start_density_per_m3 = N_0 (1/m^3) - pair density at the start - type float scalar
+    generation_per_m3_s: float,  # generation_per_m3_s = G (1/(m^3 s)) - pairs created per volume and time - type float scalar
+    loss_rate_per_s: float,  # loss_rate_per_s = r (1/s) - total rate of recombination and collection, positive - type float scalar
+    interval_s: float,  # interval_s = h (s) - elapsed time, infinite for the settled density - type float scalar
+) -> (
+    float  # return = N (1/m^3) - pair density at the end of the interval - type float scalar
+):
+    # -expm1(-r h) keeps its precision when the interval is far shorter than the lifetime.
+    refilled_share = -math.expm1(-loss_rate_per_s * interval_s)
+    # what is left of the starting carriers adds to the part of the settled density already built up.
+    return start_density_per_m3 * (1.0 - refilled_share) + generation_per_m3_s / loss_rate_per_s * refilled_share
+
+
 # carrier response of a whole ring at a given pair generation rate.
 # the junction covers a fraction f of the circumference and sweeps its carriers out.
 # carriers in the remaining 1 - f can only recombine.
@@ -126,18 +146,25 @@ def physics_ring_carrier_response(
     sweep_out_rate_per_s: float,  # sweep_out_rate_per_s = r_sw (1/s) - data-averaged collection rate in the junction - type float scalar
     carrier_parameters: Float64Matrix,  # carrier_parameters = R_c (mixed units) - packed CARRIER_COLUMN_* values - type float64 ndarray, shape (N, CARRIER_COLUMN_COUNT)
     ring_index: int,  # ring_index = k (1) - physical ring index - type int scalar
+    junction_start_per_m3: float,  # junction_start_per_m3 = N_j0 (1/m^3) - pair density under the junction at the start of the interval - type float scalar
+    passive_start_per_m3: float,  # passive_start_per_m3 = N_p0 (1/m^3) - pair density in the rest of the ring at the start of the interval - type float scalar
+    interval_s: float,  # interval_s = h (s) - length of the interval, infinite for settled carriers - type float scalar
 ) -> tuple[
     float,  # return[0] = dn_eff (1) - circumference-averaged mode index change - type float scalar
     float,  # return[1] = alpha_FCA (1/m) - circumference-averaged added mode loss - type float scalar
     float,  # return[2] = N_junction (1/m^3) - pair density under the junction - type float scalar
-    float,  # return[3] = N_mean (1/m^3) - pair density averaged over the circumference - type float scalar
+    float,  # return[3] = N_passive (1/m^3) - pair density in the rest of the ring - type float scalar
 ]:
     recombination_rate_per_s = carrier_parameters[ring_index, CARRIER_COLUMN_RECOMBINATION_RATE]
     fill_fraction = carrier_parameters[ring_index, CARRIER_COLUMN_JUNCTION_FILL_FRACTION]
-    # dN/dt = G - N (r_rec + r_sw) = 0 gives the settled density under the junction.
-    junction_density_per_m3 = generation_per_m3_s / (recombination_rate_per_s + sweep_out_rate_per_s)
+    # carriers under the junction leave by recombination and by collection.
+    junction_density_per_m3 = physics_carrier_density_after_interval(
+        junction_start_per_m3, generation_per_m3_s, recombination_rate_per_s + sweep_out_rate_per_s, interval_s
+    )
     # the same balance without collection gives the density outside the junction.
-    passive_density_per_m3 = generation_per_m3_s / recombination_rate_per_s
+    passive_density_per_m3 = physics_carrier_density_after_interval(
+        passive_start_per_m3, generation_per_m3_s, recombination_rate_per_s, interval_s
+    )
     junction_index, junction_loss = physics_excess_carrier_index_and_loss(
         junction_density_per_m3, carrier_parameters, ring_index
     )
@@ -149,7 +176,7 @@ def physics_ring_carrier_response(
         fill_fraction * junction_index + (1.0 - fill_fraction) * passive_index,
         fill_fraction * junction_loss + (1.0 - fill_fraction) * passive_loss,
         junction_density_per_m3,
-        fill_fraction * junction_density_per_m3 + (1.0 - fill_fraction) * passive_density_per_m3,
+        passive_density_per_m3,
     )
 
 
@@ -292,10 +319,12 @@ def physics_write_optical_inputs_with_carriers(
         absorbed_share[ring_index, line] = share
 
 
-# solve the settled carriers of every ring and fold them into the optical inputs of the interval.
-# carriers settle within about a nanosecond, far inside one plant tick, so they are treated as settled.
+# advance the carriers of every ring over one interval and fold them into its optical inputs.
+# an interval much longer than the carrier lifetime leaves the settled density, as in the normal 1 us tick.
+# a shorter one follows the carriers in time, so their blue shift can lag the thermal red shift and the ring can oscillate.
 # their shift moves the resonance and so changes the power that creates them, which needs a self-consistent solve.
-# the pass repeats G <- G + w (F(G) - G), the settled limit of the carrier rate equation at fixed temperature.
+# light follows the carriers at once, because a photon leaves the ring much sooner than a carrier does.
+# the pass repeats G <- G + w (F(G) - G), where F is the generation of the light that G itself allows.
 # w = 1/(1 - F') uses the slope F' seen between two passes, which is a secant step on F(G) - G = 0.
 # the largest allowed w is halved whenever a pass moves further from the settled state.
 # the previous state is the starting point, so a ring on one stable branch stays on it.
@@ -323,6 +352,7 @@ def solver_ring_carriers(
     round_trip_delay_s: Float64Matrix,  # round_trip_delay_s = T_rt (s) - round-trip group delay, updated in place - type float64 ndarray, shape (N, L)
     backscatter: Complex128Matrix,  # backscatter = r_b (1) - round-trip backscatter by ring and order - type complex128 ndarray, shape (N, E) with E resonance orders
     state: Float64Matrix,  # state = X_c (mixed units) - CARRIER_STATE_ROW_* values, previous state in and solved state out - type float64 ndarray, shape (S, N)
+    interval_s: float,  # interval_s = h (s) - time since the previous state, infinite for settled carriers - type float scalar
 ) -> (
     None  # return = None - updates the optical inputs, level shifts and carrier state in place - type None
 ):
@@ -372,7 +402,7 @@ def solver_ring_carriers(
         two_photon_loss = state[CARRIER_STATE_ROW_TWO_PHOTON_LOSS, n]
         # right after a warm start the bus is lit but no ring input has been recorded yet, so hold the restored carriers.
         hold = recorded_power_w <= 0.0 and chip_power_w > 0.0
-        # a dark ring drops its carriers at once on this time scale.
+        # a dark ring creates no carriers, and the ones it has decay.
         if recorded_power_w <= 0.0 and not hold:
             generation = 0.0
             two_photon_loss = 0.0
@@ -386,11 +416,16 @@ def solver_ring_carriers(
         index_change = 0.0
         carrier_loss = 0.0
         junction_density = 0.0
-        mean_density = 0.0
+        passive_density = 0.0
+        # the interval starts from the densities that the last one ended with.
+        junction_start = state[CARRIER_STATE_ROW_JUNCTION_DENSITY, n]
+        passive_start = state[CARRIER_STATE_ROW_PASSIVE_DENSITY, n]
+        # held carriers stay as they are, which is the result of a zero interval.
+        elapsed_s = 0.0 if hold else interval_s
         # repeat until the carriers reproduce the light that creates them.
         for _ in range(CARRIER_SOLVE_MAX_PASSES):
-            index_change, carrier_loss, junction_density, mean_density = physics_ring_carrier_response(
-                generation, sweep_rate, carrier_parameters, n
+            index_change, carrier_loss, junction_density, passive_density = physics_ring_carrier_response(
+                generation, sweep_rate, carrier_parameters, n, junction_start, passive_start, elapsed_s
             )
             # fewer silicon index units mean a shorter resonance wavelength, a blue shift.
             carrier_shift_m = shift_per_index_m * index_change
@@ -467,7 +502,14 @@ def solver_ring_carriers(
         )
         state[CARRIER_STATE_ROW_GENERATION, n] = generation
         state[CARRIER_STATE_ROW_TWO_PHOTON_LOSS, n] = two_photon_loss
-        state[CARRIER_STATE_ROW_MEAN_DENSITY, n] = mean_density
+        # average both parts of the ring by their share of the circumference.
+        fill_fraction = carrier_parameters[n, CARRIER_COLUMN_JUNCTION_FILL_FRACTION]
+        state[CARRIER_STATE_ROW_MEAN_DENSITY, n] = (
+            fill_fraction * junction_density + (1.0 - fill_fraction) * passive_density
+        )
+        # the next interval starts from these two densities.
+        state[CARRIER_STATE_ROW_JUNCTION_DENSITY, n] = junction_density
+        state[CARRIER_STATE_ROW_PASSIVE_DENSITY, n] = passive_density
         # store the optical changes that the accepted carriers cause.
         state[CARRIER_STATE_ROW_RESONANCE_SHIFT, n] = shift_per_index_m * index_change
         state[CARRIER_STATE_ROW_ADDED_LOSS, n] = two_photon_loss + carrier_loss

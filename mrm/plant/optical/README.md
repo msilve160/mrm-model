@@ -246,11 +246,12 @@ Sources, symbols and the size of each effect are in [08_LIGHT_INDUCED_CARRIERS.m
 | --- | --- |
 | `physics_carrier_sweep_out_rate` | $`1/\tau_\mathrm{sw} = v_d/d`$ with $`v_d = \mu E/(1 + \mu E/v_\mathrm{sat})`$ and $`E = (V + V_\mathrm{bi})/d`$; zero without a collecting field |
 | `physics_excess_carrier_index_and_loss` | $`\Delta n = -w(pN^q + rN^s)`$ and $`\Delta\alpha = w(aN^b + cN^d)`$ with the mode weight $`w`$ |
-| `physics_ring_carrier_response` | $`N_j = G/(1/\tau_\mathrm{rec} + 1/\tau_\mathrm{sw})`$, $`N_p = G\,\tau_\mathrm{rec}`$, and the averages $`f x_j + (1 - f) x_p`$ of index, loss and density |
+| `physics_carrier_density_after_interval` | $`N = N_0 e^{-rh} + (G/r)(1 - e^{-rh})`$ after an interval $`h`$ with loss rate $`r`$ |
+| `physics_ring_carrier_response` | that density under the junction, $`r = 1/\tau_\mathrm{rec} + 1/\tau_\mathrm{sw}`$, and outside it, $`r = 1/\tau_\mathrm{rec}`$, and the averages $`f x_j + (1 - f) x_p`$ of index and loss |
 | `physics_pair_generation_and_two_photon_loss` | $`G = (\beta M/(2A) + \alpha_\mathrm{pg} S)/(h\nu A)`$ and $`\alpha_\mathrm{TPA} = \beta M/(A S)`$ |
 | `physics_circulating_power_sums` | $`S = \sum P_b`$, $`M = 2S^2 - \sum P_b^2`$ and $`\sum P_b \lambda_b`$ over lines and directions, with $`P_b = U_b/T_\mathrm{rt}`$ |
 | `physics_write_optical_inputs_with_carriers` | phase at the shifted resonance, $`a = e^{-(\alpha_i + \alpha_\mathrm{add})L/2}`$ and $`\eta = (\eta_0\alpha_i + \alpha_\mathrm{add})/(\alpha_i + \alpha_\mathrm{add})`$ |
-| `solver_ring_carriers` | the settled state $`G = F(G)`$ by $`G \leftarrow G + (F(G) - G)/(1 - F')`$ with $`F'`$ from the last two passes; then $`I = q f A L N_j/\tau_\mathrm{sw}`$ and the bias heat $`I V`$ |
+| `solver_ring_carriers` | the carriers at the end of the interval, with $`G = F(G)`$ solved by $`G \leftarrow G + (F(G) - G)/(1 - F')`$ with $`F'`$ from the last two passes; then $`I = q f A L N_j/\tau_\mathrm{sw}`$ and the bias heat $`I V`$ |
 
 ## heating.py
 

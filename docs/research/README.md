@@ -12,6 +12,7 @@ These are working notes from October 2026. They hold the evidence behind the dev
 | [06 Audit of the starting model](06_TEXTBOOK_AUDIT.md) | Checks of the private course notes this model grew from | Which formulas were kept, corrected or dropped |
 | [07 Design review](07_DESIGN_CRITIQUE.md) | Four reviews of the first design, merged | Why self-heating is always on, and why eight measurements were set aside |
 | [08 Light-induced carriers](08_LIGHT_INDUCED_CARRIERS.md) | Two-photon absorption, free carriers and junction photocurrent | Small beside self-heating at nominal power, so the option is off by default |
+| [09 Electrical crosstalk](09_ELECTRICAL_CROSSTALK.md) | Shared heater ground and coupling between neighbouring drives | Zero by default; at -20 dB coupling a ring loses up to 0.95 dB of modulation amplitude |
 
 ## Shorthand used in the notes
 

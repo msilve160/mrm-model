@@ -181,6 +181,8 @@ class ReferenceEngine:
         # light-induced carriers of each ring, and the optical power its monitor sees.
         self.carriers = plant.S.carriers.copy()
         self.monitor_input_w = np.zeros((B, N))
+        # heater current of the last tick, which returns through the ground of the junctions.
+        self.heater_current_a = plant.S.ring_float[:, kernel.RF_HE_I].copy()
         # scenario fault.controller_reset - its rising edge is latched in the interval and served at the next edge
         self._ctrl_reset = np.zeros(B, bool)
         self._ctrl_reset_prev = np.zeros(B, bool)
@@ -408,8 +410,16 @@ class ReferenceEngine:
         # the drive swing is scaled by the scenario data.swing_scale.
         swing = np.asarray(P.drv_swing) * ev0["data.swing_scale"]
         v_lo, v_hi, fl = np.zeros((B, N)), np.zeros((B, N)), np.zeros((B, N), np.int8)
+        # the driver counts as enabled where data.driver_enable is at least one half.
+        driver_on = (ev0["data.driver_enable"] >= 0.5).astype(float)
+        driven_swing_v = np.zeros((B, N))
         # compute each world's level voltages from its average bias and drive swing.
         for b in range(B):
+            # the heater return current takes the same bias from every junction of the bank.
+            if P.xt_ground_r[b] != 0.0:
+                # subtract the ground voltage in volts from the average reverse bias.
+                bias_output.v_avg[b] -= electrical.physics_shared_ground_voltage_drop(
+                    np.ascontiguousarray(self.heater_current_a[b]), float(P.xt_ground_r[b]))
             electrical.physics_binary_voltage_levels_row(
                 bias_output.v_avg[b],
                 swing[b],
@@ -420,6 +430,12 @@ class ReferenceEngine:
                 v_hi[b],
                 fl[b],
             )
+            # the driven swing is the difference between the two clipped levels.
+            driven_swing_v[b] = v_hi[b] - v_lo[b]
+            # neighbouring data close the levels, while the driver still switches its full swing.
+            if P.xt_drive_frac[b] != 0.0:
+                electrical.physics_close_levels_by_neighbour_drive(
+                    driven_swing_v[b], np.ascontiguousarray(driver_on[b]), float(P.xt_drive_frac[b]), v_lo[b], v_hi[b])
         # optics inputs at the previous ring temperature, into the self-heating rows
         cj_eff = np.zeros((B, N))
         r_s = np.zeros((B, N))
@@ -469,7 +485,7 @@ class ReferenceEngine:
                     np.ascontiguousarray(rho[b]), np.ascontiguousarray(v_lo[b]), np.ascontiguousarray(v_hi[b]), shift,
                     ring_optics["phi0"], ring_optics["phi1"], ring_optics["a0"], ring_optics["a1"],
                     ring_optics["e0"], ring_optics["e1"], np.ascontiguousarray(recorded.psi), ring_optics["k2t"], ring_optics["k2d"],
-                    ring_optics["trt"], recorded.rb, self.carriers[b],
+                    ring_optics["trt"], recorded.rb, self.carriers[b], float(P.dt),
                 )
             self.shift[b] = shift
             # write this world's inputs into its named self-heating views.
@@ -544,7 +560,7 @@ class ReferenceEngine:
             # capacitive switching loss depends on the voltage swing between logic levels.
             electrical.physics_switching_heat_row(
                 cj_eff[b],
-                v_hi[b] - v_lo[b],
+                driven_swing_v[b],
                 float(P.dp_bitrate[b]),
                 ev0["data.transition_density"][b],
                 driver_enable,
@@ -607,6 +623,7 @@ class ReferenceEngine:
         )
         # the new heater power is the heater source at both interval ends.
         self.u_heater = heater_output.p_w.copy()
+        self.heater_current_a = heater_output.i_a.copy()
         u0[:, thermal_system.heater_src] = self.u_heater
         u1[:, thermal_system.heater_src] = self.u_heater
         nf = selfheat.solver_coupled_temperatures(

@@ -408,13 +408,16 @@ def _physics_advance_world_steps(
             off_swing_scale, off_driver_enable, off_bias_offset, swing, off_fault_drop, off_fault_stuck,
             off_fault_saturate, off_fault_glitch, ring_int8,
         )
+        # advance the junction bias, optical coefficients and electrical heat to this tick.
+        # the carriers inside follow the length of the previous step in ticks.
         physics_prepare_ring_drive(
             P, n_r, bi_vmin, bi_vmax, bi_code_max, v0, off_bias_v, ring_int, ring_bool, ring_int8, k,
             fact, bi_fifo, bi_lat, ring_float, bi_bit_err, bi_bow, bi_noise, bi_key, bi_slew, bi_settle,
             b, ring_phase, line_float, jt_dn, jt_al, jt_c, jt_rs, phi0r, phi1r, a0, a1, e0, e1, trt,
             junction, ph_ws, packed_f, packed_i, k2t, k2d, n_l, o_fwhm, fwhm_b, p_in, p1, tref, s0v,
             betav, dpl, jt_cum, ring_fill, psi, rbk,
-            out_rl[optics.RING_LINE_OUTPUT_ROW_INPUT_POWER], S.carriers[b], ring_len_m,
+            out_rl[optics.RING_LINE_OUTPUT_ROW_INPUT_POWER], S.carriers[b],
+            max(world_int[WI_LAST_H], 1), ring_len_m,
         )
         # 11. [thermal_in] thermal inputs - held over the step (junction, driver, the previous heater power, the previous absorbed power) or with a first-order hold (the aggressor sites)
         for s in range(u0.shape[0]):
